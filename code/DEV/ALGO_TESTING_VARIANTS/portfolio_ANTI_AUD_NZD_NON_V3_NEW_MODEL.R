@@ -189,11 +189,16 @@ trade_statment <-
   (pnorm_500_roll_500 > 0.63 & Asset == 'GBP_AUD')|
   (pnorm_1001_roll_1001 > 0.59 & Asset == 'GBP_AUD')|
 
+  (pnorm_250_roll_250 > 0.63 & Asset == 'GBP_AUD')|
+  (pnorm_2000_mean_1000_roll_2000 > 0.53 & Asset == 'GBP_AUD')|
+
   (pnorm_2000_mean_1000_roll_2000_port > 0.57 & Asset == 'XAG_NZD')|
   (pnorm_2000_mean_1000_roll_2000 > 0.53 & Asset == 'XAG_NZD')|
   (pnorm_1500_mean_10_roll_1500_port > 0.59 & Asset == 'XAG_NZD')|
   (pnorm_1500_roll_1500_port > 0.59 & Asset == 'XAG_NZD')|
   (pnorm_250 > 0.83 & Asset == 'XAG_NZD')|
+  (pnorm_500 > 0.77 & Asset == 'XAG_NZD')|
+  (pnorm_error_200_rate_100 > 0.99 & Asset == 'XAG_NZD')|
 
   (pnorm_2000_roll_2000 > 0.55 & Asset == 'EUR_NZD')|
   (pnorm_1500_mean_10_roll_1500 > 0.57 & Asset == 'EUR_NZD')|
@@ -202,11 +207,14 @@ trade_statment <-
   (pnorm_1500_roll_1500 > 0.55 & Asset == 'EUR_NZD')|
 
   (pnorm_1001_roll_1001 > 0.63 & Asset == 'EUR_AUD')|
+  (pnorm_50_roll_50_port > 0.75 & Asset == 'EUR_AUD')|
 
   (pnorm_250 > 0.85 & Asset == 'USD_CHF')|
   (pnorm_500 > 0.83 & Asset == 'USD_CHF')|
   (pnorm_1001 > 0.81 & Asset == 'USD_CHF')|
   (pnorm_1001_roll_1001 > 0.59 & Asset == 'USD_CHF')|
+  (pnorm_100_roll_100 > 0.69 & Asset == 'USD_CHF')|
+  (pnorm_1001_roll_1001_port > 0.61 & Asset == 'USD_CHF')|
   (pnorm_100_roll_100 > 0.69 & Asset == 'USD_CHF')
 
 "
@@ -214,7 +222,7 @@ trade_statment <-
 
 analyse_performance <-
   model_predicted_data %>%
-  filter(Date >= '2026-05-01') %>%
+  # filter(Date >= '2026-01-01') %>%
   mutate(
     trade_col = eval(parse(text = trade_statment))
   ) %>%
@@ -247,8 +255,6 @@ dim(analyse_performance)[1]
 
 analyse_performance %>%
   bind_rows(control) %>%
-  # filter(Date >= '2026-01-01') %>%
-  # filter(Date <= '2025-01-01') %>%
   ggplot(aes(x = Date, y = Final_Return_Cumulative
              ,color = trade_col
   )) +

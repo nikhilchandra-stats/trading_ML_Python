@@ -132,112 +132,31 @@ col_to_test_sd <- "pred_portfolio_10000_sd_roll_2000"
 
 trade_statment <-
   "
+  (pnorm_1500_roll_1500_port > 0.55 & Asset == 'WTICO_USD')|
+  (pnorm_1500_mean_10_roll_1500_port > 0.55 & Asset == 'WTICO_USD')|
+  (pnorm_2000_port > 0.75 & Asset == 'WTICO_USD')|
+  (pnorm_250_port > 0.79 & Asset == 'WTICO_USD')|
+  (pnorm_1500_port > 0.75 & Asset == 'WTICO_USD')|
 
-  # (pnorm_error_5_vs_100rate_100 >= 0.97 & Asset == 'EU50_EUR' )|
-  # (pnorm_error_5_vs_100rate_100 >= 0.50 & Asset == 'XAU_USD' )|
-  #
-  # (pnorm_error_75_vs_50_rate_50 >= 0.6 & Asset == 'WTICO_USD' )|
-  # (pnorm_error_75_vs_50_rate_50 >= 0.57 & Asset == 'XAU_USD' )|
-  # (pnorm_error_75_vs_50_rate_50 >= 0.6 & Asset == 'JP225_USD' )|
-  #
-  #
-  #
-  # (rolling_error_var_pnorm >= 0.91 & Asset == 'SPX500_USD' )|
-  # (rolling_error_var_pnorm >= 0.51 & Asset == 'XAU_USD' )|
-  # (rolling_error_var_pnorm >= 0.91 & Asset == 'JP225_USD' )|
-  # (rolling_error_var_pnorm >= 0.56 & Asset == 'WTICO_USD' )|
-  # (rolling_error_var_pnorm >= 0.56 & Asset == 'WTICO_USD' )|
-  #
-  # (pnorm_error_5_rate_50 >= 0.88 & Asset == 'SPX500_USD')|
-  # (pnorm_error_5_rate_50 >= 0.55 & Asset == 'XAU_USD')|
-  # (pnorm_error_5_rate_50 >= 0.86 & Asset == 'EU50_EUR')|
-  # (pnorm_error_5_rate_50 >= 0.98 & Asset == 'WTICO_USD')|
-  #
+  (pnorm_500 > 0.77 & Asset == 'XAU_USD')|
+  (pnorm_1001 > 0.77 & Asset == 'XAU_USD')|
+  (pnorm_500_port > 0.77 & Asset == 'XAU_USD')|
+  (pnorm_2000_port > 0.75 & Asset == 'XAU_USD')|
 
+  (pnorm_100 > 0.81 & Asset == 'SPX500_USD')|
+  (pnorm_50 > 0.81 & Asset == 'SPX500_USD')|
+  (pnorm_50_port > 0.79 & Asset == 'SPX500_USD')|
+  (pnorm_50_roll_50 > 0.67 & Asset == 'SPX500_USD')|
 
-  (pnorm_100 >= 0.68 & Asset == 'SPX500_USD')|
-  (pnorm_100 >= 0.74 & Asset == 'JP225_USD')|
-  (pnorm_100 >= 0.71 & Asset == 'XAU_USD')|
-  (pnorm_100 >= 0.73 & Asset == 'WTICO_USD')|
-
-  (pnorm_250 >= 0.73 & Asset == 'JP225_USD')|
-  (pnorm_250 >= 0.57 & Asset == 'XAU_USD')|
-  (pnorm_250 >= 0.75 & Asset == 'SPX500_USD')|
-  (pnorm_250 >= 0.77 & Asset == 'EU50_EUR')|
-  (pnorm_250 >= 0.79 & Asset == 'WTICO_USD')|
-
-  (pnorm_250_port >= 0.6 & Asset == 'WTICO_USD')|
-  (pnorm_250_port >= 0.55 & Asset == 'XAU_USD')|
-  (pnorm_250_port >= 0.56 & Asset == 'JP225_USD')|
-  (pnorm_250_port >= 0.69 & Asset == 'EU50_EUR')|
-  (pnorm_250_port >= 0.85 & Asset == 'SPX500_USD')|
-
-  (pnorm_500_port >= 0.60 & Asset == 'WTICO_USD')|
-  (pnorm_500_port >= 0.55 & Asset == 'XAU_USD')|
-  (pnorm_500_port >= 0.51 & Asset == 'JP225_USD')|
-  (pnorm_500_port >= 0.68 & Asset == 'EU50_EUR')|
-
-  (pnorm_1001_port >= 0.59 & Asset == 'WTICO_USD')|
-  (pnorm_1001_port >= 0.56 & Asset == 'XAU_USD')|
-  (pnorm_1001_port >= 0.55 & Asset == 'JP225_USD')|
-  (pnorm_1001_port >= 0.58 & Asset == 'EU50_EUR')
-
-  # (rolling_error_var_pnorm >= 0.95)|
-  # (pnorm_error_5_rate_50 > 0.91)|
-  # (pnorm_100_port >= 0.8)|
-  # (pnorm_100 >= 0.825)|
-  # (pnorm_250 > 0.77)|
-  # (pnorm_250_port > 0.7)|
-  # (pnorm_500_port > 0.65)|
-  # (pnorm_1001_port > 0.55)
-
-"
-
-trade_statment <-
-  "
-  (rolling_error_var_pnorm >= 0.91 & Asset == 'SPX500_USD' )|
-  (rolling_error_var_pnorm >= 0.51 & Asset == 'XAU_USD' )|
-  (rolling_error_var_pnorm >= 0.91 & Asset == 'JP225_USD' )|
-  (rolling_error_var_pnorm >= 0.56 & Asset == 'WTICO_USD' )|
-  (rolling_error_var_pnorm >= 0.56 & Asset == 'WTICO_USD' )|
-
-  (pnorm_error_5_rate_50 >= 0.88 & Asset == 'SPX500_USD')|
-  (pnorm_error_5_rate_50 >= 0.55 & Asset == 'XAU_USD')|
-  (pnorm_error_5_rate_50 >= 0.86 & Asset == 'EU50_EUR')|
-  (pnorm_error_5_rate_50 >= 0.98 & Asset == 'WTICO_USD')|
-
-  (pnorm_100 >= 0.68 & Asset == 'SPX500_USD')|
-  (pnorm_100 >= 0.74 & Asset == 'JP225_USD')|
-  (pnorm_100 >= 0.71 & Asset == 'XAU_USD')|
-  (pnorm_100 >= 0.73 & Asset == 'WTICO_USD')|
-
-  (pnorm_250 >= 0.73 & Asset == 'JP225_USD')|
-  (pnorm_250 >= 0.57 & Asset == 'XAU_USD')|
-  (pnorm_250 >= 0.75 & Asset == 'SPX500_USD')|
-  (pnorm_250 >= 0.77 & Asset == 'EU50_EUR')|
-  (pnorm_250 >= 0.79 & Asset == 'WTICO_USD')|
-
-  (pnorm_250_port >= 0.6 & Asset == 'WTICO_USD')|
-  (pnorm_250_port >= 0.55 & Asset == 'XAU_USD')|
-  (pnorm_250_port >= 0.56 & Asset == 'JP225_USD')|
-  (pnorm_250_port >= 0.69 & Asset == 'EU50_EUR')|
-  (pnorm_250_port >= 0.85 & Asset == 'SPX500_USD')|
-
-  (pnorm_500_port >= 0.60 & Asset == 'WTICO_USD')|
-  (pnorm_500_port >= 0.55 & Asset == 'XAU_USD')|
-  (pnorm_500_port >= 0.51 & Asset == 'JP225_USD')|
-  (pnorm_500_port >= 0.68 & Asset == 'EU50_EUR')|
-
-  (pnorm_1001_port >= 0.59 & Asset == 'WTICO_USD')|
-  (pnorm_1001_port >= 0.56 & Asset == 'XAU_USD')|
-  (pnorm_1001_port >= 0.55 & Asset == 'JP225_USD')|
-  (pnorm_1001_port >= 0.58 & Asset == 'EU50_EUR')
-
+  (pnorm_50 > 0.81 & Asset == 'JP225_USD')|
+  (pnorm_50_port > 0.77 & Asset == 'JP225_USD')|
+  (pnorm_100_port > 0.79 & Asset == 'JP225_USD')|
+  (pnorm_100 > 0.81 & Asset == 'JP225_USD')
 "
 
 analyse_performance <-
   model_predicted_data %>%
-  # filter(Asset %in% c( "WTICO_USD")) %>%
+  filter(Date >= '2026-09-01') %>%
   mutate(
     trade_col = eval(parse(text = trade_statment))
   ) %>%
@@ -270,21 +189,35 @@ dim(analyse_performance)[1]
 
 analyse_performance %>%
   bind_rows(control) %>%
-  # filter(Date >= '2026-01-01') %>%
-  # filter(Date <= '2027-09-01') %>%
   ggplot(aes(x = Date, y = Final_Return_Cumulative
              ,color = trade_col
   )) +
   geom_line() +
   geom_hline(yintercept = 0, linetype = "dashed", color = 'darkred') +
-  # facet_wrap(.~trade_col, scales = "free") +
+  facet_wrap(.~trade_col, scales = "free") +
   theme_minimal() +
   scale_y_continuous(n.breaks = 30) +
   theme(legend.position = "bottom", axis.text = element_text(size = 7))
 
-analyse_performance %>%
+model_predicted_data %>%
+  mutate(
+    trade_col = eval(parse(text = trade_statment))
+  ) %>%
+  mutate(
+    trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+  ) %>%
+  filter(trade_col == "Long") %>%
+  group_by(Date) %>%
+  summarise(Final_Return = sum(Final_Return, na.rm = T)) %>%
+  mutate(
+    threshold = i,
+    col_to_test = col_to_test
+  ) %>%
   ungroup() %>%
-  arrange(Date) %>%
+  arrange(Date, .by_group = TRUE) %>%
+  mutate(
+    Final_Return_Cumulative = cumsum(Final_Return)
+  ) %>%
   mutate(
     X = Final_Return_Cumulative - lag(Final_Return_Cumulative, 50),
     XX = Final_Return_Cumulative - lag(Final_Return_Cumulative, 100),
@@ -294,7 +227,12 @@ analyse_performance %>%
     XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
     XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000),
     XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250),
-    XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500)
+    XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500),
+    XX9 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2750),
+    XX10 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3000),
+    XX11 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3250),
+    XX12 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3500),
+    XX13 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 25)
   ) %>%
   summarise(
     min0 = min(X, na.rm = T),
@@ -305,18 +243,29 @@ analyse_performance %>%
     min5 = min(XX5, na.rm = T),
     min6 = min(XX6, na.rm = T),
     min7 = min(XX7, na.rm = T),
-    min8 = min(XX8, na.rm = T)
-  )
+    min8 = min(XX8, na.rm = T),
+    min9 = min(XX9, na.rm = T),
+    min10 = min(XX10, na.rm = T),
+    min11 = min(XX11, na.rm = T),
+    min12 = min(XX12, na.rm = T),
+    min13 = min(XX13, na.rm = T)
+  )   %>%
+  ungroup() %>%
+  mutate(Asset = 'Portfolio') %>%
+  pivot_longer(cols = -c(Asset), names_to = "min_var", values_to = "worst_downturn") %>%
+  slice_min(worst_downturn) %>%
+  ungroup() %>%
+  dplyr::select(-min_var)
 
-upload_results_con <-
-  connect_db("C:/Users/nikhi/Documents/trade_data/real_results_new_algo.db")
-
-append_table_sql_lite(.data = analyse_performance,
-                      conn = upload_results_con,
-                      table_name = "real_results_new_algo")
-
-DBI::dbDisconnect(upload_results_con)
-rm(upload_results_con)
+# upload_results_con <-
+#   connect_db("C:/Users/nikhi/Documents/trade_data/real_results_new_algo.db")
+#
+# append_table_sql_lite(.data = analyse_performance,
+#                       conn = upload_results_con,
+#                       table_name = "real_results_new_algo")
+#
+# DBI::dbDisconnect(upload_results_con)
+# rm(upload_results_con)
 
 # AUC Pred Section --------------------------------------------------------
 
@@ -786,3 +735,341 @@ auc_roc_filt <-
   filter(!is.na(percentile_30th), Final_Return > 1000) %>%
   group_by(Asset) %>%
   slice_max(percentile_30th)
+
+# Simulation of Parameters ------------------------------------------------
+
+names(model_predicted_data)
+db_data_store_path <- "C:/Users/nikhi/Documents//trade_data/Day_Trader_Cor_Continuous_Models/MIXED_LONG_TRAIN_NON_V3_NEW_MODEL_results.db"
+db_data_store <- connect_db(db_data_store_path)
+redo_DB <- TRUE
+kk = 0
+
+vars_to_test <-
+  names(model_predicted_data) %>%
+  keep(~str_detect(.x, "pnorm")) %>%
+  unlist()
+
+for (j in 1:length(vars_to_test)) {
+
+  return_thresh <- 0
+  auc_roc_list <- list()
+  col_to_test <- vars_to_test[j]
+  col_to_test_port <- vars_to_test[j]
+  c = 0
+  kk = kk + 1
+
+  # for (i in seq(-5,15,0.1)) {
+  for (i in seq(0.01,0.99, 0.02)) {
+    c = c + 1
+
+    trade_statment <-
+      glue::glue("
+    ({col_to_test} > i &
+    {col_to_test} < 1000)
+  ")
+
+    trade_statment_port <-
+      glue::glue("
+    ({col_to_test_port} > i &
+    {col_to_test_port} < 1000)
+  ")
+
+    trade_statment_double <-
+      glue::glue("{trade_statment} & {trade_statment_port}")
+
+    total_trades_control <-
+      model_predicted_data %>%
+      group_by(Asset) %>%
+      summarise(Total_Trades_Control = n_distinct(Date),
+                Final_Return_Control = sum(Final_Return, na.rm = T),
+                # Average_Return_Control = Final_Return_Control/Total_Trades_Control
+                Average_Return_Control = mean(Final_Return, na.rm = T),
+                sd_Return_Control = sd(Final_Return, na.rm = T)
+      ) %>%
+      ungroup()
+
+    trades_per_year <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      filter(trade_col == "Long") %>%
+      mutate(xx = month(Date)) %>%
+      group_by(Asset, xx) %>%
+      summarise(Total_Trades = n_distinct(Date)) %>%
+      group_by(Asset) %>%
+      summarise(Average_Trades_Per_Month = mean(Total_Trades, na.rm = T)) %>%
+      ungroup()
+
+    returns_total <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      filter(trade_col == "Long") %>%
+      group_by(Asset) %>%
+      summarise(Final_Return = sum(Final_Return, na.rm = T)) %>%
+      mutate(
+        threshold = i,
+        col_to_test = col_to_test
+      ) %>%
+      ungroup() %>%
+      mutate(
+        Total_Final = sum(Final_Return, na.rm = T)
+      )
+
+    losses_worst <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      filter(trade_col == "Long") %>%
+      group_by(Asset, Date) %>%
+      summarise(Final_Return = sum(Final_Return, na.rm = T)) %>%
+      mutate(
+        threshold = i,
+        col_to_test = col_to_test
+      ) %>%
+      ungroup() %>%
+      group_by(Asset) %>%
+      arrange(Date, .by_group = TRUE) %>%
+      group_by(Asset) %>%
+      mutate(
+        Final_Return_Cumulative = cumsum(Final_Return)
+      ) %>%
+      group_by(Asset) %>%
+      mutate(
+        X = Final_Return_Cumulative - lag(Final_Return_Cumulative, 50),
+        XX = Final_Return_Cumulative - lag(Final_Return_Cumulative, 100),
+        XX2 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 150),
+        XX3 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 200),
+        XX4 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 400),
+        XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
+        XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000),
+        XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250),
+        XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500),
+        XX9 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2750),
+        XX10 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3000),
+        XX11 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3250),
+        XX12 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3500),
+        XX13 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 25)
+      ) %>%
+      summarise(
+        min0 = min(X, na.rm = T),
+        min1 = min(XX, na.rm = T),
+        min2 = min(XX2, na.rm = T),
+        min3 = min(XX3, na.rm = T),
+        min4 = min(XX4, na.rm = T),
+        min5 = min(XX5, na.rm = T),
+        min6 = min(XX6, na.rm = T),
+        min7 = min(XX7, na.rm = T),
+        min8 = min(XX8, na.rm = T),
+        min9 = min(XX9, na.rm = T),
+        min10 = min(XX10, na.rm = T),
+        min11 = min(XX11, na.rm = T),
+        min12 = min(XX12, na.rm = T),
+        min13 = min(XX13, na.rm = T)
+      )   %>%
+      ungroup() %>%
+      pivot_longer(cols = -c(Asset), names_to = "min_var", values_to = "worst_downturn") %>%
+      group_by(Asset) %>%
+      slice_min(worst_downturn) %>%
+      ungroup() %>%
+      dplyr::select(-min_var)
+
+    returns_total_TRU_POS <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment_port))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      group_by(Date, trade_col) %>%
+      summarise(Final_Return = sum(Final_Return, na.rm = TRUE))  %>%
+      ungroup() %>%
+      mutate(
+        pos_detect_TRUE =
+          ifelse(trade_col == "Long" & Final_Return > return_thresh, 1, 0),
+        pos_detect_Ned =
+          ifelse(trade_col == "Long" & Final_Return <= return_thresh, 1, 0),
+
+        neg_detect_TRUE =
+          ifelse(trade_col == "No Trade" & Final_Return <= return_thresh, 1, 0),
+        neg_detect_Ned =
+          ifelse(trade_col == "No Trade" & Final_Return > return_thresh, 1, 0)
+
+      ) %>%
+      summarise(
+        Total_Wins = sum(pos_detect_TRUE, na.rm=T),
+        Total_Trades = sum(pos_detect_TRUE, na.rm=T) + sum(pos_detect_Ned, na.rm=T),
+        Total_No_Trades = sum(neg_detect_Ned, na.rm=T) + sum(neg_detect_TRUE, na.rm=T),
+        TRUE_pos_rate = Total_Wins/Total_Trades,
+        TRUE_neg_rate = sum(neg_detect_TRUE, na.rm = T)/Total_No_Trades
+      ) %>%
+      mutate(
+        threshold = i,
+        col_to_test = col_to_test,
+        Asset = "Portfolio"
+      ) %>%
+      ungroup()
+
+    auc_roc_list[[c]] <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      mutate(
+        pos_detect_TRUE =
+          ifelse(trade_col == "Long" & Final_Return > return_thresh, 1, 0),
+        pos_detect_Ned =
+          ifelse(trade_col == "Long" & Final_Return <= return_thresh, 1, 0),
+
+        neg_detect_TRUE =
+          ifelse(trade_col == "No Trade" & Final_Return <= return_thresh, 1, 0),
+        neg_detect_Ned =
+          ifelse(trade_col == "No Trade" & Final_Return > return_thresh, 1, 0)
+
+      ) %>%
+      group_by(Asset) %>%
+      summarise(
+        Total_Wins = sum(pos_detect_TRUE, na.rm=T),
+        Total_Trades = sum(pos_detect_TRUE, na.rm=T) + sum(pos_detect_Ned, na.rm=T),
+        Total_No_Trades = sum(neg_detect_Ned, na.rm=T) + sum(neg_detect_TRUE, na.rm=T),
+        TRUE_pos_rate = Total_Wins/Total_Trades,
+        TRUE_neg_rate = sum(neg_detect_TRUE, na.rm = T)/Total_No_Trades,
+        Average_Return = mean(ifelse(trade_col == "Long", Final_Return, NA), na.rm = T),
+        sd_Return = sd(ifelse(trade_col == "Long", Final_Return, NA), na.rm = T)
+      ) %>%
+      mutate(
+        threshold = i,
+        col_to_test = col_to_test
+      ) %>%
+      bind_rows(returns_total_TRU_POS) %>%
+      left_join(returns_total) %>%
+      fill(Total_Final, .direction = "down") %>%
+      mutate(
+        Final_Return = ifelse(is.na(Final_Return) & Total_Trades > 0, sum(Final_Return, na.rm = T), Final_Return),
+        Final_Return = ifelse(Total_Trades == 0, 0, Final_Return)
+      ) %>%
+      left_join(total_trades_control) %>%
+      mutate() %>%
+      left_join(trades_per_year) %>%
+      mutate(
+        Avg_Returns_Per_Month = Average_Return*Average_Trades_Per_Month,
+        # percentile_10th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.1, na.rm = T),
+        # percentile_20th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.2, na.rm = T),
+        # percentile_40th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.4, na.rm = T)
+      ) %>%
+      split(.$Asset, drop = FALSE) %>%
+      map_dfr(
+        ~ .x %>%
+          mutate(percentile_30th = 250*quantile(rnorm(n = 15000, mean = Average_Return, sd = sd_Return), 0.3, na.rm = T))
+      ) %>%
+      left_join(losses_worst)
+
+  }
+
+  auc_roc <-
+    auc_roc_list %>%
+    map_dfr( ~ .x %>% filter(Total_Trades > 1000))
+
+  if(  kk== 1 & redo_DB == TRUE) {
+    write_table_sql_lite(.data = auc_roc,
+                         table_name = "MODEL_RESULTS",
+                         conn = db_data_store)
+    redo_DB = FALSE
+  } else  {
+    append_table_sql_lite(.data = auc_roc,
+                          table_name = "MODEL_RESULTS",
+                          conn = db_data_store)
+  }
+
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = TRUE_pos_rate)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = Final_Return)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = Average_Return)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = Avg_Returns_Per_Month)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = Total_Final)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   filter(Total_Trades >= 1000) %>%
+  #   ggplot(aes(x = threshold, y = percentile_30th)) +
+  #   geom_smooth() +
+  #   geom_point(size = 0.5) +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+
+  auc_roc_filt <-
+    auc_roc %>%
+    filter(threshold >= 0.5) %>%
+    filter(!is.nan(TRUE_pos_rate)) %>%
+    group_by(Asset) %>%
+    slice_max(Final_Return) %>%
+    group_by(Asset) %>%
+    slice_head(n = 1)
+
+  auc_roc_filt_max_prob <-
+    auc_roc %>%
+    filter(threshold >= 0.5) %>%
+    filter(Total_Trades > 1000) %>%
+    filter(!is.na(TRUE_pos_rate)) %>%
+    group_by(Asset) %>%
+    slice_max(TRUE_pos_rate)
+
+
+}
+
+all_sim_data <-
+  DBI::dbGetQuery(conn = db_data_store, "SELECT * FROM MODEL_RESULTS")
+
+best_returns <-
+  all_sim_data %>%
+  filter(threshold >= 0.55) %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(Final_Return) %>%
+  ungroup() %>%
+  group_by(Asset) %>%
+  slice_max(Final_Return, n = 3)
+
+

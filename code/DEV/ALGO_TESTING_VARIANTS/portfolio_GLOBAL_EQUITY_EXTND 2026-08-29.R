@@ -152,9 +152,73 @@ trade_statment <-
 
 "
 
+trade_statment <-
+"
+ (pnorm_1500_mean_10 > 0.81 & Asset == 'DE30_EUR')|
+ (pnorm_1500 > 0.83 & Asset == 'DE30_EUR')|
+ (pnorm_2000 > 0.81 & Asset == 'DE30_EUR')|
+ (pnorm_1500_port > 0.81 & Asset == 'DE30_EUR')|
+ (pnorm_1500_mean_10_port > 0.81 & Asset == 'DE30_EUR')|
+ (pnorm_2000_port > 0.81 & Asset == 'DE30_EUR')|
+ (pnorm_250 > 0.85 & Asset == 'DE30_EUR')|
+
+  (pnorm_1001_roll_1001_port > 0.81 & Asset == 'SPX500_USD')|
+ (pnorm_1500_mean_10_port > 0.83 & Asset == 'SPX500_USD')|
+ (pnorm_2000_port > 0.81 & Asset == 'SPX500_USD')|
+ (pnorm_500_port > 0.81 & Asset == 'SPX500_USD')|
+ (pnorm_1500_port > 0.81 & Asset == 'SPX500_USD')|
+ (pnorm_1001_roll_1001 > 0.81 & Asset == 'SPX500_USD')|
+ (pnorm_500_roll_500_port > 0.85 & Asset == 'SPX500_USD')|
+
+ (pnorm_1500_roll_1500_port > 0.55 & Asset == 'HK33_HKD')|
+ (pnorm_500 > 0.83 & Asset == 'HK33_HKD')|
+ (pnorm_500_port > 0.79 & Asset == 'HK33_HKD')|
+ (pnorm_1001_port > 0.79 & Asset == 'HK33_HKD')|
+ (pnorm_100 > 0.83 & Asset == 'HK33_HKD')|
+ (pnorm_1500_port > 0.79 & Asset == 'HK33_HKD')|
+ (pnorm_250 > 0.83 & Asset == 'HK33_HKD')|
+
+ (pnorm_500_roll_500_port > 0.63 & Asset == 'XAG_USD')|
+ (pnorm_1001_port > 0.83 & Asset == 'XAG_USD')|
+ (pnorm_1500_mean_10_port > 0.81 & Asset == 'XAG_USD')|
+ (pnorm_500_port > 0.85 & Asset == 'XAG_USD')|
+ (pnorm_1500_port > 0.83 & Asset == 'XAG_USD')|
+ (pnorm_250 > 0.85 & Asset == 'XAG_USD')|
+ (pnorm_100_roll_100 > 0.73 & Asset == 'XAG_USD')|
+
+ (pnorm_1500_port > 0.83 & Asset == 'JP225Y_JPY')|
+ (pnorm_2000_port > 0.83 & Asset == 'JP225Y_JPY')|
+ (pnorm_1500_mean_10_port > 0.81 & Asset == 'JP225Y_JPY')|
+ (pnorm_250_roll_250 > 0.67 & Asset == 'JP225Y_JPY')|
+ (pnorm_500_port > 0.85 & Asset == 'JP225Y_JPY')|
+ (pnorm_1001_port > 0.83 & Asset == 'JP225Y_JPY')|
+ (pnorm_250_port > 0.85 & Asset == 'JP225Y_JPY')|
+
+ (pnorm_500_roll_500 > 0.83 & Asset == 'UK100_GBP')|
+ (pnorm_1500_port > 0.83 & Asset == 'UK100_GBP')|
+ (pnorm_2000_port > 0.81 & Asset == 'UK100_GBP')|
+ (pnorm_1001_port_roll_100 > 0.67 & Asset == 'UK100_GBP')|
+ (pnorm_1001_port > 0.85 & Asset == 'UK100_GBP')|
+ (pnorm_50_port > 0.83 & Asset == 'UK100_GBP')|
+ (pnorm_100_port > 0.85 & Asset == 'UK100_GBP')|
+
+ (pnorm_1001_port_roll_100 > 0.69 & Asset == 'CH20_CHF')|
+ (pnorm_1001_port > 0.81 & Asset == 'CH20_CHF')|
+ (pnorm_1500 > 0.81 & Asset == 'CH20_CHF')|
+ (pnorm_2000_port > 0.79 & Asset == 'CH20_CHF')|
+ (pnorm_50_port > 0.83 & Asset == 'CH20_CHF')|
+ (pnorm_1500_port > 0.79 & Asset == 'CH20_CHF')|
+ (pnorm_100_port > 0.83 & Asset == 'CH20_CHF')|
+
+ (pnorm_1001_port > 0.85)|
+ (pnorm_1500_mean_10_port > 0.83)
+
+"
+
 analyse_performance <-
   model_predicted_data %>%
-  # filter(Asset %in% c( "JP225Y_JPY")) %>%
+  # filter(Date >= '2026-05-01') %>%
+  # filter(Date <= '2024-01-01'|Date >= '2026-01-01') %>%
   mutate(
     trade_col = eval(parse(text = trade_statment))
   ) %>%
@@ -173,7 +237,6 @@ control <-
 
 analyse_performance <-
   analyse_performance %>%
-  # filter(Date >= '2026-09-07') %>%
   filter(trade_col == "Long") %>%
   group_by(Date) %>%
   summarise(Final_Return = sum(Final_Return)) %>%
@@ -188,8 +251,6 @@ dim(analyse_performance %>% ungroup() %>% distinct(Date))[1]
 
 analyse_performance %>%
   bind_rows(control) %>%
-  # filter(Date >= '2026-01-01') %>%
-  # filter(Date <= '2027-09-01') %>%
   ggplot(aes(x = Date, y = Final_Return_Cumulative
              ,color = trade_col
   )) +
@@ -211,7 +272,14 @@ analyse_performance %>%
     XX4 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 400),
     XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
     XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000),
-    XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250)
+    XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250),
+    XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1500),
+    XX9 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1750),
+    XX10 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2000),
+    XX11 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2250),
+    XX12 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500),
+    XX13 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 25),
+    XX14 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 125)
   ) %>%
   summarise(
     min0 = min(X, na.rm = T),
@@ -221,30 +289,16 @@ analyse_performance %>%
     min4 = min(XX4, na.rm = T),
     min5 = min(XX5, na.rm = T),
     min6 = min(XX6, na.rm = T),
-    min7 = min(XX7, na.rm = T)
+    min7 = min(XX7, na.rm = T),
+    min8 = min(XX8, na.rm = T),
+    min9 = min(XX9, na.rm = T),
+    min10 = min(XX10, na.rm = T),
+    min11 = min(XX11, na.rm = T),
+    min12 = min(XX12, na.rm = T),
+    min13 = min(XX13, na.rm = T),
+    min14 = min(XX14, na.rm = T)
     )
 
-analyse_performance %>%
-  ungroup() %>%
-  arrange(Date) %>%
-  mutate(
-    X = Final_Return_Cumulative - lag(Final_Return_Cumulative, 50),
-    XX = Final_Return_Cumulative - lag(Final_Return_Cumulative, 100),
-    XX2 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 150),
-    XX3 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 200),
-    XX4 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 400),
-    XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
-    XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000)
-  ) %>%
-  summarise(
-    min0 = min(X, na.rm = T),
-    min1 = min(XX, na.rm = T),
-    min2 = min(XX2, na.rm = T),
-    min3 = min(XX3, na.rm = T),
-    min4 = min(XX4, na.rm = T),
-    min5 = min(XX5, na.rm = T),
-    min6 = min(XX6, na.rm = T)
-  )
 
 upload_results_con <-
   connect_db("C:/Users/nikhi/Documents/trade_data/real_results_new_algo.db")
@@ -871,7 +925,7 @@ for (j in 1:length(vars_to_test)) {
       ungroup() %>%
       pivot_longer(cols = -c(Asset), names_to = "min_var", values_to = "worst_downturn") %>%
       group_by(Asset) %>%
-      slice_min(worst_downturn) %>%
+      slice_min(worst_downturn, na_rm = TRUE) %>%
       ungroup() %>%
       dplyr::select(-min_var)
 

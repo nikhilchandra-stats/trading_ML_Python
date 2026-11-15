@@ -171,51 +171,39 @@ trade_statment <-
 #New Better Statement
 trade_statment <-
   "
- (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XAU_USD')|
- (pnorm_error_100_rate_50 > 0.99 & Asset == 'XAU_USD')|
- (pnorm_error_200_rate_50 > 0.99 & Asset == 'XAU_USD')|
- (pnorm_error_75_rate_50 > 0.99 & Asset == 'XAU_USD')|
- (pnorm_error_5_rate_100 > 0.95 & Asset == 'XAU_USD')|
- (pnorm_1001_roll_1001 > 0.57 & Asset == 'XAU_USD')|
- (pnorm_1500_roll_1500_port > 0.55 & Asset == 'XAU_USD')|
+  (pnorm_1001_port_roll_100 > 0.71 & Asset == 'BTC_USD')|
+  (pnorm_error_20_rate_50 > 0.99 & Asset == 'BTC_USD')|
 
- (pnorm_error_5_vs_100rate_100 > 0.99 & Asset == 'NAS100_USD')|
- (pnorm_error_200_rate_100 > 0.97 & Asset == 'NAS100_USD')|
- (pnorm_1001_port_roll_100 > 0.69 & Asset == 'NAS100_USD')|
- (pnorm_error_5_rate_50 > 0.99 & Asset == 'NAS100_USD')|
- (pnorm_2000_mean_1000 > 0.55 & Asset == 'NAS100_USD')|
- (rolling_error_var_pnorm > 0.87 & Asset == 'NAS100_USD')|
- (pnorm_2000_roll_2000 > 0.51 & Asset == 'NAS100_USD')|
+  (pnorm_1001_port_roll_100 > 0.69 & Asset == 'NAS100_USD')|
+  (pnorm_2000_mean_1000 > 0.55 & Asset == 'NAS100_USD')|
+  (pnorm_error_75_vs_50_rate_50 > 0.95 & Asset == 'NAS100_USD')|
+  (pnorm_error_200_rate_50 > 0.91 & Asset == 'NAS100_USD')|
+  (pnorm_error_75_rate_50 > 0.91 & Asset == 'NAS100_USD')|
 
- (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XCU_USD')|
- (pnorm_1500_roll_1500_port > 0.57 & Asset == 'XCU_USD')|
- (pnorm_2000_roll_2000_port > 0.57 & Asset == 'XCU_USD')|
- (pnorm_error_5_vs_100rate_100 > 0.99 & Asset == 'XCU_USD')|
- (pnorm_1001_roll_1001 > 0.55 & Asset == 'XCU_USD')|
- (pnorm_100_roll_100 > 0.53 & Asset == 'XCU_USD')|
- (pnorm_error_100_rate_100 > 0.95 & Asset == 'XCU_USD')|
+  (pnorm_error_20_rate_50 > 0.99 & Asset == 'USD_JPY')|
+  (pnorm_error_20_rate_100 > 0.95 & Asset == 'USD_JPY')|
+  (rolling_error_var_pnorm > 0.97 & Asset == 'USD_JPY')|
+  (pnorm_error_50_rate_50 > 0.97 & Asset == 'USD_JPY')|
+  (pnorm_error_5_rate_100 > 0.87 & Asset == 'USD_JPY')|
 
- (pnorm_250_roll_250_port > 0.61 & Asset == 'USD_JPY')|
- (pnorm_error_75_vs_50_rate_50 > 0.99 & Asset == 'USD_JPY')|
- (pnorm_500_port > 0.81 & Asset == 'USD_JPY')|
- (pnorm_error_200_rate_50 > 0.99 & Asset == 'USD_JPY')|
- (pnorm_error_200_rate_100 > 0.97 & Asset == 'USD_JPY')|
- (pnorm_2000_roll_2000_port > 0.53 & Asset == 'USD_JPY')|
- (pnorm_100_roll_100_port > 0.65 & Asset == 'USD_JPY')|
+  (pnorm_error_5_rate_50 > 0.99 & Asset == 'XAU_USD')|
+  (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XAU_USD')|
+  (pnorm_1500_roll_1500_port > 0.55 & Asset == 'XAU_USD')|
+  (pnorm_1001_roll_1001 > 0.57 & Asset == 'XAU_USD')|
+  (pnorm_2000_mean_1000 > 0.57 & Asset == 'XAU_USD')|
 
- (pnorm_1001_port_roll_100 > 0.71 & Asset == 'BTC_USD')|
- (pnorm_error_100_rate_50 > 0.99 & Asset == 'BTC_USD')|
- (pnorm_1500_mean_10_roll_1500 > 0.53 & Asset == 'BTC_USD')|
- (pnorm_error_5_rate_50 > 0.97 & Asset == 'BTC_USD')|
- (pnorm_error_20_rate_50 > 0.97 & Asset == 'BTC_USD')
+  (pnorm_2000_roll_2000_port > 0.57 & Asset == 'XCU_USD')|
+  (pnorm_error_200_rate_50 > 0.97 & Asset == 'XCU_USD')|
+  (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XCU_USD')|
+  (pnorm_1500_roll_1500_port > 0.57 & Asset == 'XCU_USD')
 
 "
 
 analyse_performance <-
   model_predicted_data %>%
   # filter(Asset %in% c('XAU_USD')) %>%
-  filter(Date >= "2026-05-01") %>%
-  # filter(Date >= "2026-09-01") %>%
+  # filter(Date >= "2026-05-01") %>%
+  filter(Date >= "2026-09-01") %>%
   group_by(Asset) %>%
   mutate(
     trade_col = eval(parse(text = trade_statment))
@@ -260,9 +248,25 @@ analyse_performance %>%
   scale_y_continuous(n.breaks = 20) +
   theme(legend.position = "bottom")
 
-analyse_performance %>%
+model_predicted_data %>%
+  mutate(
+    trade_col = eval(parse(text = trade_statment))
+  ) %>%
+  mutate(
+    trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+  ) %>%
+  filter(trade_col == "Long") %>%
+  group_by(Date) %>%
+  summarise(Final_Return = sum(Final_Return, na.rm = T)) %>%
+  mutate(
+    threshold = i,
+    col_to_test = col_to_test
+  ) %>%
   ungroup() %>%
-  arrange(Date) %>%
+  arrange(Date, .by_group = TRUE) %>%
+  mutate(
+    Final_Return_Cumulative = cumsum(Final_Return)
+  ) %>%
   mutate(
     X = Final_Return_Cumulative - lag(Final_Return_Cumulative, 50),
     XX = Final_Return_Cumulative - lag(Final_Return_Cumulative, 100),
@@ -272,7 +276,12 @@ analyse_performance %>%
     XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
     XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000),
     XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250),
-    XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500)
+    XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500),
+    XX9 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2750),
+    XX10 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3000),
+    XX11 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3250),
+    XX12 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3500),
+    XX13 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 25)
   ) %>%
   summarise(
     min0 = min(X, na.rm = T),
@@ -283,8 +292,19 @@ analyse_performance %>%
     min5 = min(XX5, na.rm = T),
     min6 = min(XX6, na.rm = T),
     min7 = min(XX7, na.rm = T),
-    min8 = min(XX8, na.rm = T)
-  )
+    min8 = min(XX8, na.rm = T),
+    min9 = min(XX9, na.rm = T),
+    min10 = min(XX10, na.rm = T),
+    min11 = min(XX11, na.rm = T),
+    min12 = min(XX12, na.rm = T),
+    min13 = min(XX13, na.rm = T)
+  )   %>%
+  ungroup() %>%
+  mutate(Asset = 'Portfolio') %>%
+  pivot_longer(cols = -c(Asset), names_to = "min_var", values_to = "worst_downturn") %>%
+  slice_min(worst_downturn) %>%
+  ungroup() %>%
+  dplyr::select(-min_var)
 
 
 # upload_results_con <-

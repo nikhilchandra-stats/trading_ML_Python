@@ -225,23 +225,30 @@ assets_to_use_algo <- assets_to_algo
 
 # Trade Statements --------------------------------------------------------
 
+#Done
 trade_statement_AUD_STOP_10 <-
   "
-  (rolling_error_var_pnorm > 0.99 & Asset == 'AUD_USD')|
-  (rolling_error_var_pnorm > 0.965 & Asset == 'AUD_CAD')|
-  (rolling_error_var_pnorm > 0.99 & Asset == 'AUD_CHF')|
-  (pnorm_50_port > 0.85 & Asset == 'AUD_USD')|
+  (pnorm_1001_port > 0.83 & Asset == 'AUD_USD')|
+  (pnorm_100_port > 0.85 & Asset == 'AUD_USD')|
+  (pnorm_1500_mean_10_port > 0.83 & Asset == 'AUD_USD')|
+  (pnorm_50_roll_50_port > 0.75 & Asset == 'AUD_USD')|
+  (pnorm_1500_port > 0.83 & Asset == 'AUD_USD')|
+
+  (pnorm_1001_port > 0.83 & Asset == 'NZD_USD')|
   (pnorm_100_roll_100_port > 0.75 & Asset == 'NZD_USD')|
-  (pnorm_1001_port > 0.7 & pnorm_1001_port < 1 & Asset == 'AUD_USD')|
-  (pnorm_250 > 0.61 & Asset == 'AUD_NZD')|
-  (pnorm_50_roll_50_port > 0.63 & Asset == 'AUD_USD')|
-  (pnorm_50_roll_50_port > 0.775)|
-  (pnorm_100_port > 0.875)|
-  (pnorm_error_75_vs_50_rate_50 > 0.925 & pnorm_error_75_vs_50_rate_50 < 0.99 & Asset == 'AUD_NZD')|
-  (pnorm_error_200_rate_100 > 0.99 & pnorm_error_200_rate_100 <= 1 & Asset == 'AUD_CAD')
+  (pnorm_1500_mean_10_port > 0.83 & Asset == 'NZD_USD')|
+  (pnorm_50_roll_50_port > 0.75 & Asset == 'NZD_USD')|
+  (pnorm_2000_mean_1000 > 0.65 & Asset == 'NZD_USD')|
+
+  (pnorm_error_100_rate_50 > 0.99 & Asset == 'AUD_CAD')|
+  (pnorm_error_100_rate_100 > 0.99 & Asset == 'AUD_CAD')|
+
+  (pnorm_50_roll_50 > 0.67 & Asset == 'AUD_NZD')|
+  (pnorm_error_100_rate_50 > 0.99 & Asset == 'AUD_CHF')
 
 "
 
+#altered USD is fine
 trade_statement_USD_STOP_10 <-
   "
  (pnorm_1001_roll_1001_port > 0.59 & Asset == 'AUD_USD')|
@@ -270,47 +277,31 @@ trade_statement_USD_STOP_10 <-
  (pnorm_2000_roll_2000 > 0.55 & Asset == 'USD_JPY')
 "
 
+#Done
 trade_statement_MIXED_STOP_3 <-
   "
-  (rolling_error_var_pnorm >= 0.91 & Asset == 'SPX500_USD' )|
-  (rolling_error_var_pnorm >= 0.51 & Asset == 'XAU_USD' )|
-  (rolling_error_var_pnorm >= 0.91 & Asset == 'JP225_USD' )|
-  (rolling_error_var_pnorm >= 0.56 & Asset == 'WTICO_USD' )|
-  (rolling_error_var_pnorm >= 0.56 & Asset == 'WTICO_USD' )|
+  (pnorm_1500_roll_1500_port > 0.55 & Asset == 'WTICO_USD')|
+  (pnorm_1500_mean_10_roll_1500_port > 0.55 & Asset == 'WTICO_USD')|
+  (pnorm_2000_port > 0.75 & Asset == 'WTICO_USD')|
+  (pnorm_250_port > 0.79 & Asset == 'WTICO_USD')|
+  (pnorm_1500_port > 0.75 & Asset == 'WTICO_USD')|
 
-  (pnorm_error_5_rate_50 >= 0.88 & Asset == 'SPX500_USD')|
-  (pnorm_error_5_rate_50 >= 0.55 & Asset == 'XAU_USD')|
-  (pnorm_error_5_rate_50 >= 0.86 & Asset == 'EU50_EUR')|
-  (pnorm_error_5_rate_50 >= 0.98 & Asset == 'WTICO_USD')|
+  (pnorm_500 > 0.77 & Asset == 'XAU_USD')|
+  (pnorm_1001 > 0.77 & Asset == 'XAU_USD')|
+  (pnorm_500_port > 0.77 & Asset == 'XAU_USD')|
+  (pnorm_2000_port > 0.75 & Asset == 'XAU_USD')|
 
-  (pnorm_100 >= 0.68 & Asset == 'SPX500_USD')|
-  (pnorm_100 >= 0.74 & Asset == 'JP225_USD')|
-  (pnorm_100 >= 0.71 & Asset == 'XAU_USD')|
-  (pnorm_100 >= 0.73 & Asset == 'WTICO_USD')|
+  (pnorm_100 > 0.81 & Asset == 'SPX500_USD')|
+  (pnorm_50 > 0.81 & Asset == 'SPX500_USD')|
+  (pnorm_50_port > 0.79 & Asset == 'SPX500_USD')|
+  (pnorm_50_roll_50 > 0.67 & Asset == 'SPX500_USD')|
 
-  (pnorm_250 >= 0.73 & Asset == 'JP225_USD')|
-  (pnorm_250 >= 0.57 & Asset == 'XAU_USD')|
-  (pnorm_250 >= 0.75 & Asset == 'SPX500_USD')|
-  (pnorm_250 >= 0.77 & Asset == 'EU50_EUR')|
-  (pnorm_250 >= 0.79 & Asset == 'WTICO_USD')|
-
-  (pnorm_250_port >= 0.6 & Asset == 'WTICO_USD')|
-  (pnorm_250_port >= 0.55 & Asset == 'XAU_USD')|
-  (pnorm_250_port >= 0.56 & Asset == 'JP225_USD')|
-  (pnorm_250_port >= 0.69 & Asset == 'EU50_EUR')|
-  (pnorm_250_port >= 0.85 & Asset == 'SPX500_USD')|
-
-  (pnorm_500_port >= 0.60 & Asset == 'WTICO_USD')|
-  (pnorm_500_port >= 0.55 & Asset == 'XAU_USD')|
-  (pnorm_500_port >= 0.51 & Asset == 'JP225_USD')|
-  (pnorm_500_port >= 0.68 & Asset == 'EU50_EUR')|
-
-  (pnorm_1001_port >= 0.59 & Asset == 'WTICO_USD')|
-  (pnorm_1001_port >= 0.56 & Asset == 'XAU_USD')|
-  (pnorm_1001_port >= 0.55 & Asset == 'JP225_USD')|
-  (pnorm_1001_port >= 0.58 & Asset == 'EU50_EUR')
+  (pnorm_50 > 0.81 & Asset == 'JP225_USD')|
+  (pnorm_50_port > 0.77 & Asset == 'JP225_USD')|
+  (pnorm_100_port > 0.79 & Asset == 'JP225_USD')|
+  (pnorm_100 > 0.81 & Asset == 'JP225_USD')
 "
-
+#Not aCTIVE
 trade_statement_SOFT_COMM_STOP_15 <-
   "
  (rolling_error_var_pnorm > 0.88 & Asset == 'SUGAR_USD')|
@@ -325,72 +316,72 @@ trade_statement_SOFT_COMM_STOP_15 <-
  (pnorm_100 > 0.65 & Asset == 'XCU_USD')|
  (pnorm_error_50_rate_50 > 0.99 & Asset == 'SOYBN_USD')
 "
-
+#This one is also fine
 trade_statement_ANTI_AUD_NZD_NON_V3_NEW_MODEL <-
   "
-  (pnorm_100 < 0.8 & pnorm_100 > 0.5 & Asset == 'EUR_NZD')|
-  (pnorm_100 < 1 & pnorm_100 > 0.7 & Asset == 'USD_CHF')|
-  (pnorm_100 < 1 & pnorm_100 > 0.7 & Asset == 'XAG_NZD')|
-  (pnorm_250 < 1 & pnorm_250 > 0.89 & Asset == 'EUR_AUD')|
-  (pnorm_250 < 0.8 & pnorm_250 > 0.7 & Asset == 'EUR_NZD')|
-  (pnorm_250 < 1 & pnorm_250 > 0.89 & Asset == 'GBP_AUD')|
-  (pnorm_250 < 1 & pnorm_250 > 0.725 & Asset == 'USD_CHF')|
-  (pnorm_250 < 1 & pnorm_250 > 0.815 & Asset == 'XAG_NZD')|
-  (pnorm_500 < 1 & pnorm_500 > 0.92 & Asset == 'EUR_AUD')|
-  (pnorm_500 < 0.8 & pnorm_500 > 0.7 & Asset == 'EUR_NZD')|
-  (pnorm_500 < 1 & pnorm_500 > 0.9 & Asset == 'GBP_AUD')|
-  (pnorm_500 < 1 & pnorm_500 > 0.75 & Asset == 'USD_CHF')|
-  (pnorm_500 < 1 & pnorm_500 > 0.855 & Asset == 'XAG_NZD')|
-  (pnorm_1001 < 1 & pnorm_1001 > 0.8 & Asset == 'EUR_AUD')|
-  (pnorm_1001 < 0.8 & pnorm_1001 > 0.7 & Asset == 'EUR_NZD')|
-  (pnorm_1001 < 0.8 & pnorm_1001 > 0.775 & Asset == 'GBP_AUD')|
-  (pnorm_1001 < 1 & pnorm_1001 > 0.69 & Asset == 'USD_CHF')|
-  (pnorm_1001 < 1 & pnorm_1001 > 0.73 & Asset == 'XAG_NZD')|
-  (pnorm_100_port > 0.83)|
-  (pnorm_250_port > 0.875)|
-  (pnorm_500_port > 0.925)|
-  (pnorm_50_port > 0.875)
-"
+  (pnorm_2000_roll_2000 > 0.57 & Asset == 'GBP_AUD')|
+  (pnorm_1500_roll_1500 > 0.59 & Asset == 'GBP_AUD')|
+  (pnorm_1001_roll_1001_port > 0.61 & Asset == 'GBP_AUD')|
+  (pnorm_500_roll_500 > 0.63 & Asset == 'GBP_AUD')|
+  (pnorm_1001_roll_1001 > 0.59 & Asset == 'GBP_AUD')|
 
+  (pnorm_250_roll_250 > 0.63 & Asset == 'GBP_AUD')|
+  (pnorm_2000_mean_1000_roll_2000 > 0.53 & Asset == 'GBP_AUD')|
+
+  (pnorm_2000_mean_1000_roll_2000_port > 0.57 & Asset == 'XAG_NZD')|
+  (pnorm_2000_mean_1000_roll_2000 > 0.53 & Asset == 'XAG_NZD')|
+  (pnorm_1500_mean_10_roll_1500_port > 0.59 & Asset == 'XAG_NZD')|
+  (pnorm_1500_roll_1500_port > 0.59 & Asset == 'XAG_NZD')|
+  (pnorm_250 > 0.83 & Asset == 'XAG_NZD')|
+  (pnorm_500 > 0.77 & Asset == 'XAG_NZD')|
+  # (pnorm_error_200_rate_100 > 0.99 & Asset == 'XAG_NZD')|
+
+  (pnorm_2000_roll_2000 > 0.55 & Asset == 'EUR_NZD')|
+  (pnorm_1500_mean_10_roll_1500 > 0.57 & Asset == 'EUR_NZD')|
+  (pnorm_2000_roll_2000_port > 0.57 & Asset == 'EUR_NZD')|
+  (pnorm_2000_mean_1000_port > 0.61 & Asset == 'EUR_NZD')|
+  (pnorm_1500_roll_1500 > 0.55 & Asset == 'EUR_NZD')|
+
+  (pnorm_1001_roll_1001 > 0.63 & Asset == 'EUR_AUD')|
+  (pnorm_50_roll_50_port > 0.75 & Asset == 'EUR_AUD')|
+
+  (pnorm_250 > 0.85 & Asset == 'USD_CHF')|
+  (pnorm_500 > 0.83 & Asset == 'USD_CHF')|
+  (pnorm_1001 > 0.81 & Asset == 'USD_CHF')|
+  (pnorm_1001_roll_1001 > 0.59 & Asset == 'USD_CHF')|
+  (pnorm_100_roll_100 > 0.69 & Asset == 'USD_CHF')|
+  (pnorm_1001_roll_1001_port > 0.61 & Asset == 'USD_CHF')|
+  (pnorm_100_roll_100 > 0.69 & Asset == 'USD_CHF')
+"
+#Done
 trade_statement_MIXED_STOP_10_PROF_5_RISK_3 <-
   "
- (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XAU_USD')|
- (pnorm_error_100_rate_50 > 0.99 & Asset == 'XAU_USD')|
- (pnorm_error_200_rate_50 > 0.99 & Asset == 'XAU_USD')|
- (pnorm_error_75_rate_50 > 0.99 & Asset == 'XAU_USD')|
- (pnorm_error_5_rate_100 > 0.95 & Asset == 'XAU_USD')|
- (pnorm_1001_roll_1001 > 0.57 & Asset == 'XAU_USD')|
- (pnorm_1500_roll_1500_port > 0.55 & Asset == 'XAU_USD')|
+  (pnorm_1001_port_roll_100 > 0.71 & Asset == 'BTC_USD')|
+  (pnorm_error_20_rate_50 > 0.99 & Asset == 'BTC_USD')|
 
- (pnorm_error_5_vs_100rate_100 > 0.99 & Asset == 'NAS100_USD')|
- (pnorm_error_200_rate_100 > 0.97 & Asset == 'NAS100_USD')|
- (pnorm_1001_port_roll_100 > 0.69 & Asset == 'NAS100_USD')|
- (pnorm_error_5_rate_50 > 0.99 & Asset == 'NAS100_USD')|
- (pnorm_2000_mean_1000 > 0.55 & Asset == 'NAS100_USD')|
- (rolling_error_var_pnorm > 0.87 & Asset == 'NAS100_USD')|
- (pnorm_2000_roll_2000 > 0.51 & Asset == 'NAS100_USD')|
+  (pnorm_1001_port_roll_100 > 0.69 & Asset == 'NAS100_USD')|
+  (pnorm_2000_mean_1000 > 0.55 & Asset == 'NAS100_USD')|
+  (pnorm_error_75_vs_50_rate_50 > 0.95 & Asset == 'NAS100_USD')|
+  (pnorm_error_200_rate_50 > 0.91 & Asset == 'NAS100_USD')|
+  (pnorm_error_75_rate_50 > 0.91 & Asset == 'NAS100_USD')|
 
- (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XCU_USD')|
- (pnorm_1500_roll_1500_port > 0.57 & Asset == 'XCU_USD')|
- (pnorm_2000_roll_2000_port > 0.57 & Asset == 'XCU_USD')|
- (pnorm_error_5_vs_100rate_100 > 0.99 & Asset == 'XCU_USD')|
- (pnorm_1001_roll_1001 > 0.55 & Asset == 'XCU_USD')|
- (pnorm_100_roll_100 > 0.53 & Asset == 'XCU_USD')|
- (pnorm_error_100_rate_100 > 0.95 & Asset == 'XCU_USD')|
+  (pnorm_error_20_rate_50 > 0.99 & Asset == 'USD_JPY')|
+  (pnorm_error_20_rate_100 > 0.95 & Asset == 'USD_JPY')|
+  (rolling_error_var_pnorm > 0.97 & Asset == 'USD_JPY')|
+  (pnorm_error_50_rate_50 > 0.97 & Asset == 'USD_JPY')|
+  (pnorm_error_5_rate_100 > 0.87 & Asset == 'USD_JPY')|
 
- (pnorm_250_roll_250_port > 0.61 & Asset == 'USD_JPY')|
- (pnorm_error_75_vs_50_rate_50 > 0.99 & Asset == 'USD_JPY')|
- (pnorm_500_port > 0.81 & Asset == 'USD_JPY')|
- (pnorm_error_200_rate_50 > 0.99 & Asset == 'USD_JPY')|
- (pnorm_error_200_rate_100 > 0.97 & Asset == 'USD_JPY')|
- (pnorm_2000_roll_2000_port > 0.53 & Asset == 'USD_JPY')|
- (pnorm_100_roll_100_port > 0.65 & Asset == 'USD_JPY')|
+  (pnorm_error_5_rate_50 > 0.99 & Asset == 'XAU_USD')|
+  (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XAU_USD')|
+  (pnorm_1500_roll_1500_port > 0.55 & Asset == 'XAU_USD')|
+  (pnorm_1001_roll_1001 > 0.57 & Asset == 'XAU_USD')|
+  (pnorm_2000_mean_1000 > 0.57 & Asset == 'XAU_USD')|
 
- (pnorm_1001_port_roll_100 > 0.71 & Asset == 'BTC_USD')|
- (pnorm_error_100_rate_50 > 0.99 & Asset == 'BTC_USD')|
- (pnorm_1500_mean_10_roll_1500 > 0.53 & Asset == 'BTC_USD')|
- (pnorm_error_5_rate_50 > 0.97 & Asset == 'BTC_USD')|
- (pnorm_error_20_rate_50 > 0.97 & Asset == 'BTC_USD')
+  (pnorm_2000_roll_2000_port > 0.57 & Asset == 'XCU_USD')|
+  (pnorm_error_200_rate_50 > 0.97 & Asset == 'XCU_USD')|
+  (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XCU_USD')|
+  (pnorm_1500_roll_1500_port > 0.57 & Asset == 'XCU_USD')
+
 "
 
 safely_upload_to_db <- safely(update_local_db_file, otherwise = "error")
@@ -977,13 +968,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-10-26 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-11-09 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-10-26 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-11-09 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 
