@@ -392,7 +392,12 @@ get_dynamic_stop_prof_returns <-
       paste(collapse = ",")
 
     Final_Statement_required <-
-      glue::glue("asset_data_with_indicator %>% mutate({required_case_whens})")
+      glue::glue("asset_data_with_indicator %>%
+                  group_by(Asset) %>%
+                  arrange(Date, .by_group = TRUE) %>%
+                  group_by(Asset) %>%
+                  mutate({required_case_whens}) %>%
+                  ungroup() ")
 
     final_data <- eval(parse(text = Final_Statement_required))
 
@@ -1071,6 +1076,7 @@ portfolio_Dynamic_no_V3_algo_variant_Loop <-
     running_volatility_period_mean = 100,
 
     trade_direction = "Long",
+    time_frame = "H1",
     regression_length = 25000,
     direct_return_cols = 24,
     lag_value_error = end_period + 1,
@@ -1110,7 +1116,7 @@ portfolio_Dynamic_no_V3_algo_variant_Loop <-
           db_location = db_location,
           start_date = start_date,
           end_date = as.character(today() + days(30)),
-          time_frame = "H1",
+          time_frame = time_frame,
           bid_or_ask = "ask",
           assets =   assets_to_port
         ) %>%
@@ -1120,7 +1126,7 @@ portfolio_Dynamic_no_V3_algo_variant_Loop <-
           db_location = db_location,
           start_date = start_date,
           end_date = as.character(today() + days(30)),
-          time_frame = "H1",
+          time_frame = time_frame,
           bid_or_ask = "bid",
           assets =   assets_to_port
         ) %>%
@@ -1134,7 +1140,7 @@ portfolio_Dynamic_no_V3_algo_variant_Loop <-
           start_date = start_date,
           # end_date = as.character(today() + days(30)),
           end_date = last_date,
-          time_frame = "H1",
+          time_frame = time_frame,
           bid_or_ask = "ask",
           assets =   assets_to_port
         ) %>%
@@ -1145,7 +1151,7 @@ portfolio_Dynamic_no_V3_algo_variant_Loop <-
           start_date = start_date,
           # end_date = as.character(today() + days(30)),
           end_date = last_date,
-          time_frame = "H1",
+          time_frame = time_frame,
           bid_or_ask = "bid",
           assets =   assets_to_port
         ) %>%
@@ -1263,7 +1269,8 @@ portfolio_Dynamic_no_V3_algo_variant_Loop <-
           reg_dat = temp_reg_data_test,
           training_end_date = training_date,
           save_path = save_location,
-          file_name = file_name
+          file_name = file_name,
+          skip_rolling_calc = FALSE
         )
 
       message(glue::glue("Check Algo Estimated (model_predicted_data): {dim(model_predicted_data[[i]])[1]} \n"))
@@ -1391,7 +1398,7 @@ portfolio_Dynamic_no_V3_algo_variant_Loop <-
           asset_list_oanda = assets_to_port,
           save_path_oanda_assets = "D://Asset Data/oanda_data/",
           read_csv_or_API = "API",
-          time_frame = "H1",
+          time_frame = time_frame,
           bid_or_ask = "ask",
           how_far_back = 2,
           start_date = as_date(today() - days(3))

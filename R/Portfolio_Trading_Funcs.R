@@ -3146,7 +3146,8 @@ portfolio_read_model_no_V3_New <-
     reg_dat = temp_reg_data_test,
     training_end_date,
     save_path = save_location,
-    file_name = file_name
+    file_name = file_name,
+    skip_rolling_calc = TRUE
   ) {
 
     message("reading in LM File")
@@ -3189,102 +3190,112 @@ portfolio_read_model_no_V3_New <-
         predicted_portfolio = sum(predicted, na.rm = T)
       ) %>%
       ungroup()
-      # group_by(Asset) %>%
-      # arrange(Date, .by_group = TRUE) %>%
-      # group_by(Asset) %>%
-      # mutate(
-      #   pred_10000_mean_roll_250 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 250),
-      #   pred_10000_sd_roll_250 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 250),
-      #
-      #   pred_10000_mean_roll_500 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 500),
-      #   pred_10000_sd_roll_500 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 500),
-      #
-      #   pred_10000_mean_roll_100 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 100),
-      #   pred_10000_sd_roll_100 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 100),
-      #
-      #   pred_10000_mean_roll_600 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 600),
-      #   pred_10000_sd_roll_600 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 600),
-      #
-      #   pred_10000_mean_roll_1000 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 1000),
-      #   pred_10000_sd_roll_1000 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 1000),
-      #
-      #   pred_10000_mean_roll_1500 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 1500),
-      #   pred_10000_sd_roll_1500 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 1500),
-      #
-      #   pred_10000_mean_roll_2000 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 2000),
-      #   pred_10000_sd_roll_2000 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 2000),
-      #
-      #   pred_10000_mean_roll_50 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 50),
-      #   pred_10000_sd_roll_50 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 50),
-      #
-      #   pred_10000_mean_roll_10 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 10),
-      #   pred_10000_sd_roll_10 =
-      #     slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 10),
-      #
-      #
-      #   pred_portfolio_10000_mean_roll_250 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 250),
-      #   pred_portfolio_10000_sd_roll_250 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 250),
-      #
-      #   pred_portfolio_10000_mean_roll_500 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 500),
-      #   pred_portfolio_10000_sd_roll_500 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 500),
-      #
-      #   pred_portfolio_10000_mean_roll_100 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 100),
-      #   pred_portfolio_10000_sd_roll_100 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 100),
-      #
-      #   pred_portfolio_10000_mean_roll_600 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 600),
-      #   pred_portfolio_10000_sd_roll_600 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 600),
-      #
-      #   pred_portfolio_10000_mean_roll_1000 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 1000),
-      #   pred_portfolio_10000_sd_roll_1000 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 1000),
-      #
-      #   pred_portfolio_10000_mean_roll_1500 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 1500),
-      #   pred_portfolio_10000_sd_roll_1500 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 1500),
-      #
-      #   pred_portfolio_10000_mean_roll_2000 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 2000),
-      #   pred_portfolio_10000_sd_roll_2000 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 2000),
-      #
-      #   pred_portfolio_10000_mean_roll_50 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 50),
-      #   pred_portfolio_10000_sd_roll_50 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 50),
-      #
-      #   pred_portfolio_10000_mean_roll_10 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 10),
-      #   pred_portfolio_10000_sd_roll_10 =
-      #     slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 10),
-      #
-      # )
+
+    if(skip_rolling_calc == FALSE) {
+
+      model_prediction_data <-
+        model_prediction_data %>%
+        ungroup() %>%
+        group_by(Asset) %>%
+        arrange(Date, .by_group = TRUE) %>%
+        group_by(Asset) %>%
+        mutate(
+          pred_10000_mean_roll_250 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 250),
+          pred_10000_sd_roll_250 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 250),
+
+          pred_10000_mean_roll_500 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 500),
+          pred_10000_sd_roll_500 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 500),
+
+          pred_10000_mean_roll_100 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 100),
+          pred_10000_sd_roll_100 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 100),
+
+          pred_10000_mean_roll_600 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 600),
+          pred_10000_sd_roll_600 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 600),
+
+          pred_10000_mean_roll_1000 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 1000),
+          pred_10000_sd_roll_1000 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 1000),
+
+          pred_10000_mean_roll_1500 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 1500),
+          pred_10000_sd_roll_1500 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 1500),
+
+          pred_10000_mean_roll_2000 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 2000),
+          pred_10000_sd_roll_2000 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 2000),
+
+          pred_10000_mean_roll_50 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 50),
+          pred_10000_sd_roll_50 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 50),
+
+          pred_10000_mean_roll_10 =
+            slider::slide_dbl(.x  = predicted, .f = ~ mean(.x, na.rm = T), .before = 10),
+          pred_10000_sd_roll_10 =
+            slider::slide_dbl(.x  = predicted, .f = ~ sd(.x, na.rm = T), .before = 10),
+
+
+          pred_portfolio_10000_mean_roll_250 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 250),
+          pred_portfolio_10000_sd_roll_250 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 250),
+
+          pred_portfolio_10000_mean_roll_500 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 500),
+          pred_portfolio_10000_sd_roll_500 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 500),
+
+          pred_portfolio_10000_mean_roll_100 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 100),
+          pred_portfolio_10000_sd_roll_100 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 100),
+
+          pred_portfolio_10000_mean_roll_600 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 600),
+          pred_portfolio_10000_sd_roll_600 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 600),
+
+          pred_portfolio_10000_mean_roll_1000 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 1000),
+          pred_portfolio_10000_sd_roll_1000 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 1000),
+
+          pred_portfolio_10000_mean_roll_1500 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 1500),
+          pred_portfolio_10000_sd_roll_1500 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 1500),
+
+          pred_portfolio_10000_mean_roll_2000 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 2000),
+          pred_portfolio_10000_sd_roll_2000 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 2000),
+
+          pred_portfolio_10000_mean_roll_50 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 50),
+          pred_portfolio_10000_sd_roll_50 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 50),
+
+          pred_portfolio_10000_mean_roll_10 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ mean(.x, na.rm = T), .before = 10),
+          pred_portfolio_10000_sd_roll_10 =
+            slider::slide_dbl(.x  = predicted_portfolio, .f = ~ sd(.x, na.rm = T), .before = 10),
+
+        ) %>%
+        ungroup()
+
+    }
+
 
     return(model_prediction_data)
 
@@ -3629,10 +3640,12 @@ portfolio_multimodel_New_algo_variant <-
     estimate_trades = FALSE,
     trade_statement = NULL,
     current_time = now() %>% as_datetime(),
-    reg_iterations = 3000
+    reg_iterations = 3000,
+    end_date = NULL
   ) {
 
     if(is.null(testing_date)) { testing_date <- training_date}
+    if(is.null(end_date)) {end_date <- as.character(today() + days(30))}
 
     Indices_Metals_Bonds <- list()
 
@@ -3640,7 +3653,7 @@ portfolio_multimodel_New_algo_variant <-
       get_db_data_quickly_algo(
         db_location = db_location,
         start_date = start_date,
-        end_date = as.character(today() + days(30)),
+        end_date = end_date,
         time_frame = "H1",
         bid_or_ask = "ask",
         assets =   assets_to_port
@@ -3650,7 +3663,7 @@ portfolio_multimodel_New_algo_variant <-
       get_db_data_quickly_algo(
         db_location = db_location,
         start_date = start_date,
-        end_date = as.character(today() + days(30)),
+        end_date = end_date,
         time_frame = "H1",
         bid_or_ask = "bid",
         assets =   assets_to_port
@@ -3829,7 +3842,8 @@ portfolio_multimodel_New_algo_variant <-
           slider::slide_dbl(.x  = predicted_portfolio_10, .f = ~ mean(.x, na.rm = T), .before = 1000),
         pred_10000_sd_roll_1000_port_perc10 =
           slider::slide_dbl(.x  = predicted_portfolio_10, .f = ~ sd(.x, na.rm = T), .before = 1000)
-      )
+      ) %>%
+      additional_error_rate_calc(predicted_col_name = "predicted_mean")
     rm(temp_reg_data_test)
     gc()
 
@@ -4091,7 +4105,8 @@ get_bull_bear_rolling <-
 #'
 #' @examples
 additional_error_rate_calc <-
-  function(model_predicted_data_raw) {
+  function(model_predicted_data_raw,
+           predicted_col_name = 'predicted') {
 
     eval_state_error_rate <-
       seq(0, 200, 1) %>%
@@ -4100,11 +4115,11 @@ additional_error_rate_calc <-
           "
     error_rate_mean_{.x} =
       case_when(
-        lag(Final_Return) == 0 | is.na(lag(Final_Return, {.x} + 132 )) ~ 0,
-        lag(predicted + 132) > 0 & lag(Final_Return, {.x}+ 132) > 0  ~ 1,
-        lag(predicted + 132) < 0 & lag(Final_Return, {.x}+ 132) < 0  ~ 1,
-        lag(predicted + 132) > 0 & lag(Final_Return, {.x}+ 132) < 0 ~ -1,
-        lag(predicted + 132) < 0 & lag(Final_Return, {.x}+ 132) > 0 ~ -1
+        lag(Final_Return, {.x}+ 132) == 0 | is.na(lag(Final_Return, {.x} + 132 )) ~ 0,
+        lag({predicted_col_name}, {.x}+ 132) > 0 & lag(Final_Return, {.x}+ 132) > 0  ~ 1,
+        lag({predicted_col_name}, {.x}+ 132) < 0 & lag(Final_Return, {.x}+ 132) < 0  ~ 1,
+        lag({predicted_col_name}, {.x}+ 132) > 0 & lag(Final_Return, {.x}+ 132) < 0 ~ -1,
+        lag({predicted_col_name}, {.x}+ 132) < 0 & lag(Final_Return, {.x}+ 132) > 0 ~ -1
       )"
         )
       ) %>%
@@ -4201,6 +4216,12 @@ additional_error_rate_calc <-
         pnorm_error_20_rate_50 =
           pnorm(total_error_20, mean = total_error_20_roll_50_mean, sd = total_error_20_roll_50_sd),
 
+        total_error_20_roll_500_mean =
+          slider::slide_dbl(.x = total_error_20, .f = ~ mean(.x, na.rm = T), .before = 500),
+        total_error_20_roll_500_sd =
+          slider::slide_dbl(.x = total_error_20, .f = ~ sd(.x, na.rm = T), .before = 500),
+        pnorm_error_20_rate_500 =
+          pnorm(total_error_20, mean = total_error_20_roll_500_mean, sd = total_error_20_roll_500_sd),
 
         total_error_20_roll_100_mean =
           slider::slide_dbl(.x = total_error_20, .f = ~ mean(.x, na.rm = T), .before = 100),
@@ -4246,6 +4267,13 @@ additional_error_rate_calc <-
         pnorm_error_5_rate_50 =
           pnorm(total_error_5, mean = total_error_5_roll_50_mean, sd = total_error_5_roll_50_sd),
 
+        total_error_5_roll_500_mean =
+          slider::slide_dbl(.x = total_error_5, .f = ~ mean(.x, na.rm = T), .before = 500),
+        total_error_5_roll_500_sd =
+          slider::slide_dbl(.x = total_error_5, .f = ~ sd(.x, na.rm = T), .before = 500),
+        pnorm_error_5_rate_500 =
+          pnorm(total_error_5, mean = total_error_5_roll_500_mean, sd = total_error_5_roll_500_sd),
+
         total_error_75_roll_50_mean =
           slider::slide_dbl(.x = total_error_75, .f = ~ mean(.x, na.rm = T), .before = 50),
         total_error_75_roll_50_sd =
@@ -4262,7 +4290,36 @@ additional_error_rate_calc <-
           slider::slide_dbl(.x = total_error_200_roll_50_sd, .f = ~ mean(.x, na.rm = T), .before = 100 ),
         rolling_error_var_sd=
           slider::slide_dbl(.x = total_error_200_roll_50_sd, .f = ~ sd(.x, na.rm = T), .before = 100 ),
-        rolling_error_var_pnorm = pnorm(total_error_200_roll_50_sd, rolling_error_var_mean, rolling_error_var_sd)
+        rolling_error_var_pnorm =
+          pnorm(total_error_200_roll_50_sd, rolling_error_var_mean, rolling_error_var_sd),
+
+        rolling_error_var_mean_20_20 =
+          slider::slide_dbl(.x = total_error_20_roll_50_sd, .f = ~ mean(.x, na.rm = T), .before = 100 ),
+        rolling_error_var_sd_20_20=
+          slider::slide_dbl(.x = total_error_20_roll_50_sd, .f = ~ sd(.x, na.rm = T), .before = 100 ),
+        rolling_error_var_pnorm_20_20 =
+          pnorm(total_error_20_roll_50_sd, rolling_error_var_mean_20_20, rolling_error_var_sd_20_20),
+
+        rolling_error_var_mean_100_100 =
+          slider::slide_dbl(.x = total_error_100_roll_100_sd, .f = ~ mean(.x, na.rm = T), .before = 100 ),
+        rolling_error_var_sd_100_100=
+          slider::slide_dbl(.x = total_error_100_roll_100_sd, .f = ~ sd(.x, na.rm = T), .before = 100 ),
+        rolling_error_var_pnorm_100_100 =
+          pnorm(total_error_100_roll_100_sd, rolling_error_var_mean_100_100, rolling_error_var_sd_100_100),
+
+        rolling_error_var_mean_500_100 =
+          slider::slide_dbl(.x = total_error_100_roll_100_sd, .f = ~ mean(.x, na.rm = T), .before = 500 ),
+        rolling_error_var_sd_500_100=
+          slider::slide_dbl(.x = total_error_100_roll_100_sd, .f = ~ sd(.x, na.rm = T), .before = 500 ),
+        rolling_error_var_pnorm_500_100 =
+          pnorm(total_error_100_roll_100_sd, rolling_error_var_mean_500_100, rolling_error_var_sd_500_100),
+
+        rolling_error_var_mean_500_20 =
+          slider::slide_dbl(.x = total_error_20_roll_50_sd, .f = ~ mean(.x, na.rm = T), .before = 500 ),
+        rolling_error_var_sd_500_20=
+          slider::slide_dbl(.x = total_error_20_roll_50_sd, .f = ~ sd(.x, na.rm = T), .before = 500 ),
+        rolling_error_var_pnorm_20_20 =
+          pnorm(total_error_20_roll_50_sd, rolling_error_var_mean_500_20, rolling_error_var_sd_500_20)
 
       ) %>%
       ungroup()

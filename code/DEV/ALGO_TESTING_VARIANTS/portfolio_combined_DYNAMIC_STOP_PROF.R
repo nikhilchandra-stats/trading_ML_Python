@@ -5,7 +5,7 @@ all_aud_symbols <- get_oanda_symbols() %>%
 asset_infor <- get_instrument_info()
 aud_assets <- read_all_asset_data_intra_day(
   asset_list_oanda = all_aud_symbols,
-  save_path_oanda_assets = "C:/Users/Nikhil Chandra/Documents/trade_data//oanda_data/",
+  save_path_oanda_assets = "C:/Users/nikhi/Documents/trade_data//oanda_data/",
   read_csv_or_API = "API",
   time_frame = "D",
   bid_or_ask = "bid",
@@ -64,25 +64,23 @@ asset_list_oanda =
 asset_infor <- get_instrument_info()
 #---------------------Data
 load_custom_functions()
-db_location = "C:/Users/Nikhil Chandra/Documents/Asset Data/Oanda_Asset_Data_Most_Assets_2025-09-13.db"
+db_location = "C:/Users/nikhi/Documents/Asset Data/Oanda_Asset_Data_Most_Assets_2025-09-13 M15.db"
 
 assets_to_port =
   c(
-    "FR40_EUR",
-    "BTC_USD",
-    "CN50_USD"
+    "AU200_AUD",
+    "HK33_HKD",
+    "US30_USD"
   ) %>% unique()
 
 model_predicted_data_raw <- list()
 date_sequences <-
   tibble(
-    start_date = c("2026-02-01","2025-06-01", "2025-01-01",
-                   "2024-06-01", "2024-01-01", "2023-06-01", "2023-01-01",
-                   "2022-06-01", "2022-01-01", "2021-06-01")
+    start_date = seq(as_datetime("2022-06-01"), as_datetime("2026-10-15"), "27000 mins")
   ) %>%
   mutate(
     start_date = as_date(start_date),
-    end_date = start_date + dhours(5000)
+    end_date = as_date(start_date + dminutes(27000))
   )
 
 for (i in 1:dim(date_sequences)[1] ) {
@@ -92,9 +90,9 @@ for (i in 1:dim(date_sequences)[1] ) {
     portfolio_Dynamic_no_V3_algo_variant_Loop(
       assets_to_port =
         c(
-          "FR40_EUR",
-          "BTC_USD",
-          "CN50_USD"
+          "AU200_AUD",
+          "HK33_HKD",
+          "US30_USD"
         ) %>% unique(),
       currency_conversion = currency_conversion,
       asset_infor = asset_infor,
@@ -103,12 +101,15 @@ for (i in 1:dim(date_sequences)[1] ) {
       start_date = date_sequences$start_date[i] %>% as.character(),
       end_period = 132,
       trade_direction = "Long",
+      time_frame = "M15",
       slippage_percent = 0,
       risk_dollar_value = 5,
-      volatility_factor_stop = c(1,3,6,12),
-      volatility_factor_profit = c(1,3,6,12),
-      profit_multiple = 1.1,
-      running_volatility_period_max = c(20),
+      # volatility_factor_stop = c(2,4,6,12),
+      # volatility_factor_profit = c(2,4,6,12),
+      volatility_factor_stop = c(18,20,24),
+      volatility_factor_profit = c(18,20,24),
+      profit_multiple = 1,
+      running_volatility_period_max = c(50,100),
       running_volatility_period_mean = c(100),
 
       regression_length = 25000,
@@ -116,8 +117,8 @@ for (i in 1:dim(date_sequences)[1] ) {
       lag_value_error = 132 + 1,
 
       dependant_var = "Final_Return",
-      save_location = "C:/Users/Nikhil Chandra/Documents/trade_data/Day_Trader_Cor_Continuous_Models/",
-      file_name = "DYNAMIC_MIXED_NO_V3",
+      save_location = "C:/Users/nikhi/Documents/trade_data/Day_Trader_Cor_Continuous_Models/",
+      file_name = "DYNAMIC_EQUITY_NO_V3",
       training_date = "2020-02-01",
       # testing_date ="2025-01-01",
       testing_date = date_sequences$start_date[i] %>% as.character(),
@@ -133,6 +134,7 @@ for (i in 1:dim(date_sequences)[1] ) {
       periods_to_use_deviation = c(1,10,20,30,40,50),
       mean_periods_deviation = c(50, 100),
       last_date = date_sequences$end_date[i] %>% as.character(),
+      run_additional_calc = TRUE,
 
       estimate_trades = FALSE,
       trade_statement = NULL
@@ -144,26 +146,61 @@ for (i in 1:dim(date_sequences)[1] ) {
 
 model_predicted_data <-
   model_predicted_data_raw %>%
+  map_dfr(bind_rows)  %>%
+  # filter(volatility_factor_stop == 8) %>%
+  group_by(Date) %>%
+  slice_max( predicted_portfolio) %>%
   group_by(Date, Asset) %>%
   slice_max(predicted) %>%
+  group_by(Date, Asset) %>%
+  slice_max(rolling_error_var_pnorm) %>%
   ungroup() %>%
-  additional_error_rate_calc() %>%
+  # additional_error_rate_calc() %>%
   dplyr::select(Date, Asset, contains('pnorm'), Final_Return)
 
-model_predicted_data<-
-  model_predicted_data_list %>%
-  map_dfr(bind_rows)  %>%
-  group_by(Date) %>%
-  slice_max(predicted) %>%
-  ungroup()
+dyn_pred_thresh = 100
+gc()
 
+model_predicted_data <-
+  model_predicted_data_raw %>%
+  map_dfr(bind_rows) %>%
+  group_by(Date, Asset) %>%
+  mutate(
+    trade_tagging =
+      case_when(
+        any(predicted_portfolio > dyn_pred_thresh) == TRUE & predicted_portfolio == max(predicted_portfolio, na.rm = T) ~ TRUE,
+        TRUE ~ FALSE
+      )
+  ) %>%
+  group_by(Date, Asset) %>%
+  mutate(
+    trade_tagging =
+      case_when(
+        any(predicted_portfolio > dyn_pred_thresh) == FALSE &
+          trade_tagging == FALSE &
+          abs(predicted_portfolio) == min( abs(predicted_portfolio), na.rm = T) ~ TRUE,
+        TRUE ~ trade_tagging
+      )
+  ) %>%
+  ungroup() %>%
+  filter(trade_tagging == TRUE) %>%
+  group_by(Date, Asset) %>%
+  filter(abs(predicted) == min(abs(predicted), na.rm = T)) %>%
+  ungroup() %>%
+  # additional_error_rate_calc() %>%
+  dplyr::select(Date, Asset, contains('pnorm'), Final_Return)
+gc()
 
 trade_statment <-
-  ""
+  "
+  (pnorm_error_200_rate_100 > 0.95 & Asset == 'AU200_AUD')
+  # (pnorm_error_200_rate_100 > 0.95 & Asset == 'US30_USD')
 
-analyse_performance <-
+"
+
+  analyse_performance <-
   model_predicted_data %>%
-  # filter(Asset == "EUR_JPY") %>%
+  filter(Asset == "AU200_AUD") %>%
   mutate(
     trade_col = eval(parse(text = trade_statment))
   ) %>%
@@ -201,244 +238,322 @@ analyse_performance %>%
   )) +
   geom_line() +
   geom_hline(yintercept = 0, linetype = "dashed", color = 'darkred') +
-  facet_wrap(.~trade_col, scales = "free") +
+  # facet_wrap(.~trade_col, scales = "free") +
   theme_minimal() +
   scale_y_continuous(n.breaks = 20) +
   theme(legend.position = "bottom")
 
+analyse_performance %>%
+  ungroup() %>%
+  arrange(Date) %>%
+  mutate(
+    X = Final_Return_Cumulative - lag(Final_Return_Cumulative, 50),
+    XX = Final_Return_Cumulative - lag(Final_Return_Cumulative, 100),
+    XX2 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 150),
+    XX3 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 200),
+    XX4 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 400),
+    XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
+    XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000),
+    XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250),
+    XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1500),
+    XX9 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 25),
+    XX10 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 10)
+  ) %>%
+  summarise(
+    min0 = min(X, na.rm = T),
+    min1 = min(XX, na.rm = T),
+    min2 = min(XX2, na.rm = T),
+    min3 = min(XX3, na.rm = T),
+    min4 = min(XX4, na.rm = T),
+    min5 = min(XX5, na.rm = T),
+    min6 = min(XX6, na.rm = T),
+    min7 = min(XX7, na.rm = T),
+    min8 = min(XX8, na.rm = T),
+    min9 = min(XX9, na.rm = T),
+    min10 = min(XX10, na.rm = T)
+  )
+
 # AUC Pred Section --------------------------------------------------------
 
 names(model_predicted_data)
+db_data_store_path <- "C:/Users/nikhi/Documents/trade_data/Day_Trader_Cor_Continuous_Models/AU200_US30_Equity.db"
+db_data_store <- connect_db(db_data_store_path)
+redo_DB <- TRUE
+kk = 0
 
-return_thresh <- 5
-auc_roc_list <- list()
-col_to_test <- "predicted"
-col_to_test_port <- "predicted"
-c = 0
+vars_to_test <-
+  names(model_predicted_data) %>%
+  keep(~str_detect(.x, "pnorm")) %>%
+  unlist()
 
-# for (i in seq(0,15,0.5)) {
-for (i in seq(0.01,0.99, 0.01)) {
-  c = c + 1
+for (j in 1:length(vars_to_test)) {
 
-  trade_statment <-
-    glue::glue("
+  return_thresh <- 0
+  auc_roc_list <- list()
+  col_to_test <- vars_to_test[j]
+  col_to_test_port <- vars_to_test[j]
+  c = 0
+  kk = kk + 1
+
+  # for (i in seq(-5,15,0.1)) {
+  for (i in seq(0.01,0.99, 0.02)) {
+    c = c + 1
+
+    trade_statment <-
+      glue::glue("
     ({col_to_test} > i &
     {col_to_test} < 1000)
   ")
 
-  trade_statment_port <-
-    glue::glue("
+    trade_statment_port <-
+      glue::glue("
     ({col_to_test_port} > i &
     {col_to_test_port} < 1000)
   ")
 
-  trade_statment_double <-
-    glue::glue("{trade_statment} & {trade_statment_port}")
+    trade_statment_double <-
+      glue::glue("{trade_statment} & {trade_statment_port}")
 
-  total_trades_control <-
-    model_predicted_data %>%
+    total_trades_control <-
+      model_predicted_data %>%
+      group_by(Asset) %>%
+      summarise(Total_Trades_Control = n_distinct(Date),
+                Final_Return_Control = sum(Final_Return, na.rm = T),
+                # Average_Return_Control = Final_Return_Control/Total_Trades_Control
+                Average_Return_Control = mean(Final_Return, na.rm = T),
+                sd_Return_Control = sd(Final_Return, na.rm = T)
+      ) %>%
+      ungroup()
+
+    trades_per_year <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      filter(trade_col == "Long") %>%
+      mutate(xx = month(Date)) %>%
+      group_by(Asset, xx) %>%
+      summarise(Total_Trades = n_distinct(Date)) %>%
+      group_by(Asset) %>%
+      summarise(Average_Trades_Per_Month = mean(Total_Trades, na.rm = T)) %>%
+      ungroup()
+
+    returns_total <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      filter(trade_col == "Long") %>%
+      group_by(Asset) %>%
+      summarise(Final_Return = sum(Final_Return, na.rm = T)) %>%
+      mutate(
+        threshold = i,
+        col_to_test = col_to_test
+      ) %>%
+      ungroup() %>%
+      mutate(
+        Total_Final = sum(Final_Return, na.rm = T)
+      )
+
+    returns_total_TRU_POS <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment_port))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      group_by(Date, trade_col) %>%
+      summarise(Final_Return = sum(Final_Return, na.rm = TRUE))  %>%
+      ungroup() %>%
+      mutate(
+        pos_detect_TRUE =
+          ifelse(trade_col == "Long" & Final_Return > return_thresh, 1, 0),
+        pos_detect_Ned =
+          ifelse(trade_col == "Long" & Final_Return <= return_thresh, 1, 0),
+
+        neg_detect_TRUE =
+          ifelse(trade_col == "No Trade" & Final_Return <= return_thresh, 1, 0),
+        neg_detect_Ned =
+          ifelse(trade_col == "No Trade" & Final_Return > return_thresh, 1, 0)
+
+      ) %>%
+      summarise(
+        Total_Wins = sum(pos_detect_TRUE, na.rm=T),
+        Total_Trades = sum(pos_detect_TRUE, na.rm=T) + sum(pos_detect_Ned, na.rm=T),
+        Total_No_Trades = sum(neg_detect_Ned, na.rm=T) + sum(neg_detect_TRUE, na.rm=T),
+        TRUE_pos_rate = Total_Wins/Total_Trades,
+        TRUE_neg_rate = sum(neg_detect_TRUE, na.rm = T)/Total_No_Trades
+      ) %>%
+      mutate(
+        threshold = i,
+        col_to_test = col_to_test,
+        Asset = "Portfolio"
+      ) %>%
+      ungroup()
+
+    auc_roc_list[[c]] <-
+      model_predicted_data %>%
+      mutate(
+        trade_col = eval(parse(text = trade_statment))
+      ) %>%
+      mutate(
+        trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+      ) %>%
+      mutate(
+        pos_detect_TRUE =
+          ifelse(trade_col == "Long" & Final_Return > return_thresh, 1, 0),
+        pos_detect_Ned =
+          ifelse(trade_col == "Long" & Final_Return <= return_thresh, 1, 0),
+
+        neg_detect_TRUE =
+          ifelse(trade_col == "No Trade" & Final_Return <= return_thresh, 1, 0),
+        neg_detect_Ned =
+          ifelse(trade_col == "No Trade" & Final_Return > return_thresh, 1, 0)
+
+      ) %>%
+      group_by(Asset) %>%
+      summarise(
+        Total_Wins = sum(pos_detect_TRUE, na.rm=T),
+        Total_Trades = sum(pos_detect_TRUE, na.rm=T) + sum(pos_detect_Ned, na.rm=T),
+        Total_No_Trades = sum(neg_detect_Ned, na.rm=T) + sum(neg_detect_TRUE, na.rm=T),
+        TRUE_pos_rate = Total_Wins/Total_Trades,
+        TRUE_neg_rate = sum(neg_detect_TRUE, na.rm = T)/Total_No_Trades,
+        Average_Return = mean(ifelse(trade_col == "Long", Final_Return, NA), na.rm = T),
+        sd_Return = sd(ifelse(trade_col == "Long", Final_Return, NA), na.rm = T)
+      ) %>%
+      mutate(
+        threshold = i,
+        col_to_test = col_to_test
+      ) %>%
+      bind_rows(returns_total_TRU_POS) %>%
+      left_join(returns_total) %>%
+      fill(Total_Final, .direction = "down") %>%
+      mutate(
+        Final_Return = ifelse(is.na(Final_Return) & Total_Trades > 0, sum(Final_Return, na.rm = T), Final_Return),
+        Final_Return = ifelse(Total_Trades == 0, 0, Final_Return)
+      ) %>%
+      left_join(total_trades_control) %>%
+      mutate() %>%
+      left_join(trades_per_year) %>%
+      mutate(
+        Avg_Returns_Per_Month = Average_Return*Average_Trades_Per_Month,
+        # percentile_10th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.1, na.rm = T),
+        # percentile_20th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.2, na.rm = T),
+        # percentile_40th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.4, na.rm = T)
+      ) %>%
+      split(.$Asset, drop = FALSE) %>%
+      map_dfr(
+        ~ .x %>%
+          mutate(percentile_30th = 250*quantile(rnorm(n = 15000, mean = Average_Return, sd = sd_Return), 0.3, na.rm = T))
+      )
+
+  }
+
+  auc_roc <-
+    auc_roc_list %>%
+    map_dfr( ~ .x %>% filter(Total_Trades > 1000))
+
+  if(  kk== 1 & redo_DB == TRUE) {
+    write_table_sql_lite(.data = auc_roc,
+                         table_name = "EUR_MODEL_RESULTS",
+                         conn = db_data_store)
+    redo_DB = FALSE
+  } else  {
+    append_table_sql_lite(.data = auc_roc,
+                          table_name = "EUR_MODEL_RESULTS",
+                          conn = db_data_store)
+  }
+
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = TRUE_pos_rate)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = Final_Return)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = Average_Return)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = Avg_Returns_Per_Month)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   ggplot(aes(x = threshold, y = Total_Final)) +
+  #   geom_line() +
+  #   geom_point() +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+  #
+  # auc_roc %>%
+  #   filter(Total_Trades >= 1000) %>%
+  #   ggplot(aes(x = threshold, y = percentile_30th)) +
+  #   geom_smooth() +
+  #   geom_point(size = 0.5) +
+  #   facet_wrap(.~Asset, scales = "free") +
+  #   theme_minimal()
+
+  auc_roc_filt <-
+    auc_roc %>%
+    filter(threshold >= 0.5) %>%
+    filter(!is.nan(TRUE_pos_rate)) %>%
     group_by(Asset) %>%
-    summarise(Total_Trades_Control = n_distinct(Date),
-              Final_Return_Control = sum(Final_Return, na.rm = T),
-              # Average_Return_Control = Final_Return_Control/Total_Trades_Control
-              Average_Return_Control = mean(Final_Return, na.rm = T),
-              sd_Return_Control = sd(Final_Return, na.rm = T)
-    ) %>%
-    ungroup()
-
-  trades_per_year <-
-    model_predicted_data %>%
-    mutate(
-      trade_col = eval(parse(text = trade_statment))
-    ) %>%
-    mutate(
-      trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
-    ) %>%
-    filter(trade_col == "Long") %>%
-    mutate(xx = month(Date)) %>%
-    group_by(Asset, xx) %>%
-    summarise(Total_Trades = n_distinct(Date)) %>%
+    slice_max(Final_Return) %>%
     group_by(Asset) %>%
-    summarise(Average_Trades_Per_Month = mean(Total_Trades, na.rm = T)) %>%
-    ungroup()
+    slice_head(n = 1)
 
-  returns_total <-
-    model_predicted_data %>%
-    mutate(
-      trade_col = eval(parse(text = trade_statment))
-    ) %>%
-    mutate(
-      trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
-    ) %>%
-    filter(trade_col == "Long") %>%
+  auc_roc_filt_max_prob <-
+    auc_roc %>%
+    filter(threshold >= 0.5) %>%
+    filter(Total_Trades > 1000) %>%
+    filter(!is.na(TRUE_pos_rate)) %>%
     group_by(Asset) %>%
-    summarise(Final_Return = sum(Final_Return, na.rm = T)) %>%
-    mutate(
-      threshold = i,
-      col_to_test = col_to_test
-    ) %>%
-    ungroup() %>%
-    mutate(
-      Total_Final = sum(Final_Return, na.rm = T)
-    )
+    slice_max(TRUE_pos_rate)
 
-  returns_total_TRU_POS <-
-    model_predicted_data %>%
-    mutate(
-      trade_col = eval(parse(text = trade_statment_port))
-    ) %>%
-    mutate(
-      trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
-    ) %>%
-    group_by(Date, trade_col) %>%
-    summarise(Final_Return = sum(Final_Return, na.rm = TRUE))  %>%
-    ungroup() %>%
-    mutate(
-      pos_detect_TRUE =
-        ifelse(trade_col == "Long" & Final_Return > return_thresh, 1, 0),
-      pos_detect_Ned =
-        ifelse(trade_col == "Long" & Final_Return <= return_thresh, 1, 0),
-
-      neg_detect_TRUE =
-        ifelse(trade_col == "No Trade" & Final_Return <= return_thresh, 1, 0),
-      neg_detect_Ned =
-        ifelse(trade_col == "No Trade" & Final_Return > return_thresh, 1, 0)
-
-    ) %>%
-    summarise(
-      Total_Wins = sum(pos_detect_TRUE, na.rm=T),
-      Total_Trades = sum(pos_detect_TRUE, na.rm=T) + sum(pos_detect_Ned, na.rm=T),
-      Total_No_Trades = sum(neg_detect_Ned, na.rm=T) + sum(neg_detect_TRUE, na.rm=T),
-      TRUE_pos_rate = Total_Wins/Total_Trades,
-      TRUE_neg_rate = sum(neg_detect_TRUE, na.rm = T)/Total_No_Trades
-    ) %>%
-    mutate(
-      threshold = i,
-      col_to_test = col_to_test,
-      Asset = "Portfolio"
-    ) %>%
-    ungroup()
-
-  auc_roc_list[[c]] <-
-    model_predicted_data %>%
-    mutate(
-      trade_col = eval(parse(text = trade_statment))
-    ) %>%
-    mutate(
-      trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
-    ) %>%
-    mutate(
-      pos_detect_TRUE =
-        ifelse(trade_col == "Long" & Final_Return > return_thresh, 1, 0),
-      pos_detect_Ned =
-        ifelse(trade_col == "Long" & Final_Return <= return_thresh, 1, 0),
-
-      neg_detect_TRUE =
-        ifelse(trade_col == "No Trade" & Final_Return <= return_thresh, 1, 0),
-      neg_detect_Ned =
-        ifelse(trade_col == "No Trade" & Final_Return > return_thresh, 1, 0)
-
-    ) %>%
-    group_by(Asset) %>%
-    summarise(
-      Total_Wins = sum(pos_detect_TRUE, na.rm=T),
-      Total_Trades = sum(pos_detect_TRUE, na.rm=T) + sum(pos_detect_Ned, na.rm=T),
-      Total_No_Trades = sum(neg_detect_Ned, na.rm=T) + sum(neg_detect_TRUE, na.rm=T),
-      TRUE_pos_rate = Total_Wins/Total_Trades,
-      TRUE_neg_rate = sum(neg_detect_TRUE, na.rm = T)/Total_No_Trades,
-      Average_Return = mean(ifelse(trade_col == "Long", Final_Return, NA), na.rm = T),
-      sd_Return = sd(ifelse(trade_col == "Long", Final_Return, NA), na.rm = T)
-    ) %>%
-    mutate(
-      threshold = i,
-      col_to_test = col_to_test
-    ) %>%
-    bind_rows(returns_total_TRU_POS) %>%
-    left_join(returns_total) %>%
-    fill(Total_Final, .direction = "down") %>%
-    mutate(
-      Final_Return = ifelse(is.na(Final_Return) & Total_Trades > 0, sum(Final_Return, na.rm = T), Final_Return),
-      Final_Return = ifelse(Total_Trades == 0, 0, Final_Return)
-    ) %>%
-    left_join(total_trades_control) %>%
-    mutate() %>%
-    left_join(trades_per_year) %>%
-    mutate(
-      Avg_Returns_Per_Month = Average_Return*Average_Trades_Per_Month,
-      # percentile_10th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.1, na.rm = T),
-      # percentile_20th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.2, na.rm = T),
-      # percentile_40th = 250*quantile(rnorm(n = 5000, mean = Average_Return, sd = sd_Return), 0.4, na.rm = T)
-    ) %>%
-    split(.$Asset, drop = FALSE) %>%
-    map_dfr(
-      ~ .x %>%
-        mutate(percentile_30th = 250*quantile(rnorm(n = 15000, mean = Average_Return, sd = sd_Return), 0.3, na.rm = T))
-    )
 
 }
 
-auc_roc <-
-  auc_roc_list %>%
-  map_dfr(bind_rows)
+all_sim_data <-
+  DBI::dbGetQuery(conn = db_data_store, "SELECT * FROM EUR_MODEL_RESULTS")
 
-auc_roc %>%
-  ggplot(aes(x = threshold, y = TRUE_pos_rate)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(.~Asset, scales = "free") +
-  theme_minimal()
-
-auc_roc %>%
-  ggplot(aes(x = threshold, y = Final_Return)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(.~Asset, scales = "free") +
-  theme_minimal()
-
-auc_roc %>%
-  ggplot(aes(x = threshold, y = Average_Return)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(.~Asset, scales = "free") +
-  theme_minimal()
-
-auc_roc %>%
-  ggplot(aes(x = threshold, y = Avg_Returns_Per_Month)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(.~Asset, scales = "free") +
-  theme_minimal()
-
-auc_roc %>%
-  ggplot(aes(x = threshold, y = Total_Final)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(.~Asset, scales = "free") +
-  theme_minimal()
-
-auc_roc %>%
-  filter(Total_Trades >= 4000) %>%
-  ggplot(aes(x = threshold, y = percentile_30th)) +
-  geom_smooth() +
-  geom_point(size = 0.5) +
-  facet_wrap(.~Asset, scales = "free") +
-  theme_minimal()
-
-auc_roc_filt <-
-  auc_roc %>%
-  # filter(threshold >= 0) %>%
-  filter(!is.nan(TRUE_pos_rate)) %>%
-  group_by(Asset) %>%
+best_returns <-
+  all_sim_data %>%
+  filter(threshold >= 0.55) %>%
+  group_by(col_to_test, Asset) %>%
   slice_max(Final_Return) %>%
+  ungroup() %>%
   group_by(Asset) %>%
-  slice_head(n = 1)
+  slice_max(Final_Return, n = 3)
 
-auc_roc_filt <-
-  auc_roc %>%
-  filter(Total_Trades > 4000) %>%
-  filter(!is.na(percentile_30th), Final_Return > 1000) %>%
+beat_control_returns <-
+  all_sim_data %>%
+  filter(threshold >= 0.55, Final_Return > Final_Return_Control) %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(TRUE_pos_rate) %>%
+  ungroup() %>%
   group_by(Asset) %>%
-  slice_max(percentile_30th)
+  slice_max(TRUE_pos_rate, n = 3)
 
 # AUC Roll Mean Section ---------------------------------------------------
 

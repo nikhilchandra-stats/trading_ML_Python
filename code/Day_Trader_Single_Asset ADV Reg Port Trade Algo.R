@@ -1,7 +1,7 @@
 helpeR::load_custom_functions()
 
 all_aud_symbols <- get_oanda_symbols() %>%
-  keep(~ str_detect(.x, "AUD")|str_detect(.x, "USD_SEK|USD_NOK|USD_HUF|USD_ZAR|USD_CNY|USD_MXN"))
+  keep(~ str_detect(.x, "AUD")|str_detect(.x, "USD_SEK|USD_NOK|USD_HUF|USD_ZAR|USD_CNY|USD_MXN|USD_CNH|USD_CZK"))
 asset_infor <- get_instrument_info()
 aud_assets <- read_all_asset_data_intra_day(
   asset_list_oanda = all_aud_symbols,
@@ -32,8 +32,7 @@ asset_list_oanda =
     "XAU_NZD",
     "BTC_USD", "LTC_USD", "BCH_USD",
     "US30_USD", "FR40_EUR", "US2000_USD", "CH20_CHF", "SPX500_USD", "AU200_AUD",
-    "JP225_USD", "JP225Y_JPY", "SG30_SGD", "EU50_EUR", "HK33_HKD",
-    "USB02Y_USD", "USB05Y_USD", "USB30Y_USD", "USB10Y_USD", "UK100_GBP",
+    "JP225_USD", "JP225Y_JPY", "SG30_SGD", "EU50_EUR", "HK33_HKD","UK100_GBP",
     "AUD_USD", "EUR_USD", "GBP_USD", "USD_CHF", "USD_JPY", "USD_MXN", "USD_SEK", "USD_NOK",
     "NZD_USD", "USD_CAD", "USD_SGD", "ETH_USD", "XPT_USD", "XPD_USD",
     "USD_JPY", "GBP_JPY", "USD_SGD", "EUR_SEK",
@@ -48,27 +47,22 @@ asset_list_oanda =
     "US2000_USD",
     "BCO_USD", "AUD_USD", "NZD_USD", "NZD_CHF", "WHEAT_USD",
     "JP225_USD", "SPX500_USD",
-    "UK10YB_GBP",
     "HK33_HKD", "USD_JPY",
     "BTC_USD",
     "AUD_NZD", "GBP_CHF",
     "EUR_HUF", "EUR_ZAR", "NZD_JPY", "EUR_NZD",
-    "USB02Y_USD",
     "XAU_CAD", "GBP_JPY", "EUR_NOK", "USD_SGD", "EUR_SEK",
     "DE30_EUR",
     "AUD_CAD", "NZD_USD", "ETH_USD","BCO_USD", "AUD_USD",
-    "UK10YB_GBP",
     "XPD_USD",
     "UK100_GBP",
     "USD_CHF", "GBP_NZD",
     "GBP_SGD", "USD_SEK", "EUR_SGD", "XCU_USD", "SUGAR_USD", "CHF_ZAR",
     "AUD_CHF", "EUR_CHF", "USD_MXN", "GBP_USD", "WTICO_USD", "EUR_JPY", "USD_NOK",
     "XAU_USD",
-    "DE10YB_EUR",
     "USD_CZK", "AUD_SGD", "USD_HUF", "WHEAT_USD",
     "EUR_USD", "SG30_SGD", "GBP_AUD", "NZD_CAD", "AU200_AUD", "XAG_USD",
     "XAU_EUR", "EUR_GBP", "USD_CNH", "USD_CAD", "NAS100_USD",
-    "USB10Y_USD",
     "EU50_EUR", "NATGAS_USD", "CAD_JPY", "FR40_EUR", "USD_ZAR", "XAU_GBP",
     "CH20_CHF", "ESPIX_EUR",
     "XPT_USD",
@@ -81,16 +75,14 @@ asset_list_oanda =
     "BTC_USD", "LTC_USD", "BCH_USD",
     "US30_USD", "FR40_EUR", "US2000_USD", "CH20_CHF", "SPX500_USD", "AU200_AUD",
     "JP225_USD", "JP225Y_JPY", "SG30_SGD", "EU50_EUR", "HK33_HKD",
-    "USB02Y_USD", "USB05Y_USD", "USB30Y_USD", "USB10Y_USD", "UK100_GBP",
+    "UK100_GBP",
     "GBP_CAD",
     "AUD_CAD",
     "AUD_USD",
     "AUD_JPY",
     "AUD_USD",
-    "UK10YB_GBP",
     "XCU_USD",
     "XAG_USD",
-    "USB30Y_USD",
     "USD_JPY",
     "BTC_USD",
     "GBP_CAD"
@@ -111,7 +103,17 @@ assets_to_algo =
   c(
     "GBP_NZD",
     "GBP_AUD",
-    "GBP_USD"
+    "GBP_USD",
+    "GBP_CHF",
+
+    "JP225_USD",
+    "HK33_HKD",
+    "AU200_AUD",
+
+    "XAG_USD",
+    "XAG_EUR",
+    "XAG_CAD",
+    'XAG_GBP'
        ) %>% unique()
 
 Indices_Metals_Bonds[[1]] <-
@@ -192,9 +194,31 @@ assets_to_use_algo <- assets_to_algo
 
 trade_statement_GBP_ONLY <-
   "
-  (pnorm_250_roll_250_perc10 > 0.56 & pnorm_250_roll_250_perc10 < 1000 & Asset == 'GBP_AUD')|
-  (pred_10000_mean_roll_250_port > 4 & pred_10000_mean_roll_250_port < 1000 & Asset == 'GBP_USD')|
-  (pnorm_1000_roll_1000_perc25 > 0.57 & pnorm_1000_roll_1000_perc25 < 1000 & Asset == 'GBP_NZD')
+  (pnorm_250_roll_250_perc25 > 0.77 & Asset == 'GBP_NZD')|
+  (pnorm_250_port_roll_250 > 0.79 & Asset == 'GBP_USD')|
+  (pnorm_1000_port_roll_1000 > 0.83 & Asset == 'GBP_USD')|
+  (pnorm_250_roll_250 > 0.75 & Asset == 'GBP_AUD')|
+  (pnorm_1000 > 0.83 & Asset == 'GBP_NZD')|
+  (pnorm_250_port_roll_250 > 0.79 & Asset == 'GBP_AUD')|
+  (pnorm_error_200_rate_100 > 0.99 & Asset == 'GBP_NZD')|
+  (rolling_error_var_pnorm > 0.99 & Asset == 'GBP_USD')|
+  (pnorm_100_roll_100 > 0.77 & Asset == 'GBP_AUD')
+"
+
+trade_statement_XAG <-
+  "
+  (pnorm_error_5_rate_500 >= 0.93 & Asset == 'XAG_CAD')|
+  (pnorm_error_5_rate_500 >= 0.91 & Asset == 'XAG_USD')|
+  (pnorm_error_20_rate_500 >= 0.93 & Asset == 'XAG_USD')|
+  (pnorm_error_5_rate_500 >= 0.95 & Asset == 'XAG_EUR')|
+  (pnorm_error_20_rate_500 >= 0.91 & Asset == 'XAG_EUR')|
+  (pnorm_error_100_rate_100 >= 0.99 & Asset == 'XAG_USD')|
+  (pnorm_error_20_rate_500 >= 0.95 & Asset == 'XAG_GBP')|
+  (pnorm_error_5_rate_500 >= 0.93 & Asset == 'XAG_GBP')|
+  (rolling_error_var_pnorm_500_100 >= 0.99 & Asset == 'XAG_GBP')|
+  (pnorm_error_20_rate_100 >= 0.99 & Asset == 'XAG_EUR')|
+  (pnorm_error_5_vs_100rate_100 >= 0.99 & Asset == 'XAG_CAD')
+
 "
 
 
@@ -213,7 +237,8 @@ while (current_time < end_time) {
   if(current_minute > 0 &
      current_minute < 5 &
      trades_opened == 0 &
-     run_trades == TRUE
+     run_trades == TRUE &
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-11-16 09:00:00", tz = "Australia/Canberra")
      # ( (current_hour) == 0)
   ) {
 
@@ -298,7 +323,8 @@ while (current_time < end_time) {
               c(
                 "GBP_NZD",
                 "GBP_AUD",
-                "GBP_USD"
+                "GBP_USD",
+                "GBP_CHF"
               ) %>% unique(),
             stop_factor_var = 10,
             currency_conversion = currency_conversion,
@@ -321,14 +347,14 @@ while (current_time < end_time) {
             file_name_base_line = "GBP_MULTI_MODEL_",
             training_date = "2022-02-01",
             testing_date = "2023-11-01",
-            xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,120, 100),
-            xtnd_ss_cols_BR_periods = c(100,200,300, 50, 150, 250, 350, 25, 500),
+            xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,100,120) %>% unique(),
+            xtnd_ss_cols_BR_periods = c(100,150,200,250,300,350,400,450, 50, 25, 500) %>% unique(),
             lag_dependant = 132 + 1,
             auto_cor_cols = 40,
-            cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16),
-            periods_to_use_deviation = c(1,10,20,30,40,50),
-            mean_periods_deviation = c(50, 100),
-            reg_iterations = 250,
+            cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16) %>% unique(),
+            periods_to_use_deviation = c(1,10,20,30,40,50,100) %>% unique(),
+            mean_periods_deviation = c(50, 100,150,200) %>% unique(),
+            reg_iterations = 100,
 
             estimate_trades = TRUE,
             trade_statement = trade_statement_GBP_ONLY,
@@ -337,9 +363,57 @@ while (current_time < end_time) {
 
         message(dim(single_asset_model_trades_GBP_ONLY)[1])
 
+        single_asset_model_trades_XAG <-
+          portfolio_multimodel_New_algo_variant(
+            assets_to_port =
+              c(
+                "XAG_USD",
+                "XAG_EUR",
+                "XAG_CAD",
+                'XAG_GBP'
+              ) %>% unique(),
+            stop_factor_var = 10,
+            currency_conversion = currency_conversion,
+            asset_infor = asset_infor,
+            db_location = db_location,
+            start_date = "2023-01-01",
+            profit_factor_var = 100,
+            risk_dollar_value_var = 5,
+            end_period = 132,
+            trade_direction = "Long",
+            end_point_loss = -5,
+            end_point_profit = 100,
+            regression_length = 25000,
+            direct_return_cols = 24,
+            lag_value_error = 132 + 1,
+            low_to_price_lengths = c(400),
+            cor_period = c(50),
+            dependant_var = "Final_Return",
+            save_location = "C:/Users/nikhi/Documents/trade_data/Day_Trader_Non_V3_Random_Models/",
+            file_name_base_line = "XAG_MULTI_MODEL_",
+            # training_date = "2022-02-01",
+            training_date = "2021-02-01",
+            # testing_date = "2023-11-01",
+            testing_date = "2023-01-01",
+            xtnd_ss_cols_PR_cols = c(1,5,10,15,20,25,30,35,40,45,50,55,60,70,80,100,120) %>% unique(),
+            xtnd_ss_cols_BR_periods = c(100,150,200,250,300,350,400,450, 50, 25, 500) %>% unique(),
+            lag_dependant = 132 + 1,
+            auto_cor_cols = 10,
+            cor_skip_periods = c(1,2,4,5) %>% unique(),
+            periods_to_use_deviation = c(1,10,20,30,40,50,100,120) %>% unique(),
+            mean_periods_deviation = c(50, 100,150,200,250,300,500) %>% unique(),
+            reg_iterations = 100,
+
+            estimate_trades = TRUE,
+            trade_statement = trade_statement_XAG,
+            current_time = current_time
+          )
+
+
 
         single_asset_model_trades_filt <-
-          single_asset_model_trades_GBP_ONLY
+          single_asset_model_trades_GBP_ONLY %>%
+          bind_rows(single_asset_model_trades_XAG)
         tictoc::toc()
 
         message(dim(single_asset_model_trades_filt)[1])
@@ -517,13 +591,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-09-14 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-11-16 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-09-14 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-11-16 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 

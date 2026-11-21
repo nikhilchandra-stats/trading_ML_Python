@@ -73,7 +73,8 @@ assets_to_port =
   c(
     "GBP_NZD",
     "GBP_AUD",
-    "GBP_USD"
+    "GBP_USD",
+    "GBP_CHF"
   ) %>% unique()
 
 stop_factor_var = 10
@@ -91,18 +92,18 @@ low_to_price_lengths = c(400)
 cor_period = c(50)
 dependant_var = "Final_Return"
 save_location = "C:/Users/nikhi/Documents/trade_data/Day_Trader_Non_V3_Random_Models/"
-training_date = "2023-06-01"
+training_date = "2020-01-01"
 testing_date = as_date(training_date) + months(3)
 
-xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,120, 100)
-xtnd_ss_cols_BR_periods = c(100,200,300, 50, 150, 250, 350, 25, 500)
+xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,100,120) %>% unique()
+xtnd_ss_cols_BR_periods = c(100,150,200,250,300,350,400,450, 50, 25, 500) %>% unique()
 lag_dependant = end_period + 1
 auto_cor_cols = 40
-cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16)
+cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16) %>% unique()
 
-periods_to_use_deviation = c(1,10,20,30,40,50)
-mean_periods_deviation = c(50, 100)
-reg_iterations = 1000
+periods_to_use_deviation = c(1,10,20,30,40,50,100) %>% unique()
+mean_periods_deviation = c(50, 100,150,200) %>% unique()
+reg_iterations = 100
 file_name_base_line = "GBP_MULTI_MODEL_"
 
 Indices_Metals_Bonds[[1]] <-

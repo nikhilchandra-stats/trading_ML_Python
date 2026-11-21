@@ -233,21 +233,23 @@ temp_reg_data_train <-
 
 training_data_db_con <- connect_db(training_data_db)
 
-# append_table_sql_lite(.data = temp_reg_data_train,
-#                      table_name = "training_data",
-#                      conn = training_data_db_con)
+write_table_sql_lite(.data = temp_reg_data_train,
+                     table_name = "training_data",
+                     conn = training_data_db_con)
 
 DBI::dbDisconnect(training_data_db_con)
 rm(training_data_db_con)
 gc()
+
+training_data_db_con <- connect_db(training_data_db)
 
 temp_reg_data_train <-
   DBI::dbGetQuery(conn = training_data_db_con, statement = "SELECT * FROM training_data") %>%
   mutate(
     Date = as_datetime(Date, tz = "Australia/Canberra")
   ) %>%
-  group_by(running_volatility_period_max, running_volatility_period_mean, Asset) %>%
-  slice_sample(n = 500) %>%
+  # group_by(running_volatility_period_max, running_volatility_period_mean, Asset) %>%
+  slice_sample(n = 1000000) %>%
   ungroup()
 
 DBI::dbDisconnect(training_data_db_con)
@@ -279,7 +281,7 @@ portfolio_gen_model_no_V3_New(
   dependant_var = "Final_Return",
   sig_thresh_LM = 1,
   file_name = file_name,
-  reg_samples = 100000
+  reg_samples = 1000000
 )
 
 rm(temp_reg_data_train)
