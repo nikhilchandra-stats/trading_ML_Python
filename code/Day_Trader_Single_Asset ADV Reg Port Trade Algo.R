@@ -1,7 +1,7 @@
 helpeR::load_custom_functions()
 
 all_aud_symbols <- get_oanda_symbols() %>%
-  keep(~ str_detect(.x, "AUD")|str_detect(.x, "USD_SEK|USD_NOK|USD_HUF|USD_ZAR|USD_CNY|USD_MXN"))
+  keep(~ str_detect(.x, "AUD")|str_detect(.x, "USD_SEK|USD_NOK|USD_HUF|USD_ZAR|USD_CNY|USD_MXN|USD_CZK"))
 asset_infor <- get_instrument_info()
 aud_assets <- read_all_asset_data_intra_day(
   asset_list_oanda = all_aud_symbols,
@@ -109,15 +109,19 @@ Indices_Metals_Bonds <- list()
 
 assets_to_algo =
   c(
-    "AUD_NZD",
-    "NZD_USD",
-    "AUD_USD",
-    "AUD_JPY",
+    "USD_MXN",
+    "USD_SEK",
+    "USD_SGD",
+    "USD_JPY",
 
        "EUR_JPY",
        "EUR_USD",
        "EUR_GBP",
-       "EU50_EUR"
+       "EU50_EUR",
+
+    "SPX500_USD",
+    "DE30_EUR",
+    "US2000_USD"
        ) %>% unique()
 
 Indices_Metals_Bonds[[1]] <-
@@ -196,25 +200,76 @@ gc()
 
 assets_to_use_algo <- assets_to_algo
 
+# trade_statement_EUR_ONLY <-
+#   "
+#    (pnorm_1001_port > 0.55 & pnorm_1001_port <= 1 & Asset == 'EUR_JPY')|
+#    (pnorm_1001_port > 0.64 & pnorm_1001_port <= 0.825 & Asset == 'EUR_GBP')|
+#    (pnorm_1001_port > 0.55 & pnorm_1001_port <= 1  & Asset == 'EU50_EUR')|
+#    (pnorm_1001_port > 0.61 & pnorm_1001_port <= 0.85 & Asset == 'EUR_USD')|
+#
+#    (pnorm_1500_port > 0.6 & pnorm_1500_port <= 1 & Asset == 'EUR_JPY')|
+#    (pnorm_1500_port > 0.67 & pnorm_1500_port <= 0.825 & Asset == 'EUR_GBP')|
+#    (pnorm_1500_port > 0.75 & pnorm_1500_port <= 1  & Asset == 'EU50_EUR')|
+#    (pnorm_1500_port > 0.8 & pnorm_1500_port <= 1 & Asset == 'EUR_USD')
+# "
+
 trade_statement_EUR_ONLY <-
   "
-   (pnorm_1001_port > 0.55 & pnorm_1001_port <= 1 & Asset == 'EUR_JPY')|
-   (pnorm_1001_port > 0.64 & pnorm_1001_port <= 0.825 & Asset == 'EUR_GBP')|
-   (pnorm_1001_port > 0.55 & pnorm_1001_port <= 1  & Asset == 'EU50_EUR')|
-   (pnorm_1001_port > 0.61 & pnorm_1001_port <= 0.85 & Asset == 'EUR_USD')|
+  (pnorm_2000_mean_1000_roll_2000_port > 0.55 & Asset == 'EUR_JPY')|
+  (pnorm_100_roll_100_port > 0.75 & Asset == 'EUR_JPY')|
+  (pnorm_1001_port > 0.87 & Asset == 'EUR_JPY')|
 
-   (pnorm_1500_port > 0.6 & pnorm_1500_port <= 1 & Asset == 'EUR_JPY')|
-   (pnorm_1500_port > 0.67 & pnorm_1500_port <= 0.825 & Asset == 'EUR_GBP')|
-   (pnorm_1500_port > 0.75 & pnorm_1500_port <= 1  & Asset == 'EU50_EUR')|
-   (pnorm_1500_port > 0.8 & pnorm_1500_port <= 1 & Asset == 'EUR_USD')
+  (pnorm_1500_mean_10 > 0.85 & Asset == 'EUR_USD')|
+  (pnorm_1500_mean_10_port > 0.87 & Asset == 'EUR_USD')|
+  (pnorm_2000_port > 0.85 & Asset == 'EUR_USD')|
+
+  (pnorm_2000_mean_1000 > 0.59 & Asset == 'EUR_GBP')|
+  (pnorm_1500_mean_10_roll_1500 > 0.59 & Asset == 'EUR_GBP')|
+  (pnorm_1500_roll_1500 > 0.59 & Asset == 'EUR_GBP')|
+
+  (pnorm_1500_roll_1500_port > 0.63 & Asset == 'EU50_EUR')|
+  (pnorm_1001_roll_1001_port > 0.65 & Asset == 'EU50_EUR')|
+  (pnorm_1500_mean_10_roll_1500_port > 0.63 & Asset == 'EU50_EUR')
 "
 
-trade_statment_AUD_ONLY <-
+trade_statment_USD_ONLY <-
   "
+  (pnorm_500 > 0.85 & Asset == 'USD_SGD')|
+  (pnorm_1500_mean_10 > 0.83 & Asset == 'USD_SGD')|
+  (pnorm_1500 > 0.83 & Asset == 'USD_SGD')|
+  (pnorm_250_roll_250_port > 0.69 & Asset == 'USD_MXN')|
+  (pnorm_250 > 0.83 & Asset == 'USD_SGD')|
+  (pnorm_1001 > 0.83 & Asset == 'USD_SGD')|
+  (pnorm_1500_mean_10 > 0.83 & Asset == 'USD_MXN')|
+  (pnorm_1500 > 0.83 & Asset == 'USD_MXN')|
+  (pnorm_2000 > 0.79 & Asset == 'USD_SGD')|
+  (rolling_error_var_pnorm > 0.95 & Asset == 'USD_JPY')|
+  (pnorm_100 > 0.77 & Asset == 'USD_JPY')|
+  (pnorm_100_port > 0.79 & Asset == 'USD_JPY')|
+  (pnorm_250 > 0.75 & Asset == 'USD_JPY')|
+  (pnorm_1001 > 0.75 & Asset == 'USD_JPY')|
+  (pnorm_1500_roll_1500_port > 0.57 & Asset == 'USD_JPY')|
+  (pnorm_1500 > 0.73 & Asset == 'USD_JPY')|
+  (pnorm_1001_roll_1001 > 0.65 & Asset == 'USD_SEK')|
+  (pnorm_2000 > 0.73 & Asset == 'USD_JPY')|
+  (pnorm_2000_port > 0.73 & Asset == 'USD_JPY')
+"
+
+trade_statement_Equities <-
+  "
+  (pnorm_250_port > 0.85 & Asset == 'DE30_EUR')|
+  (pnorm_1500_mean_10_port > 0.87 & Asset == 'DE30_EUR')|
+  (pnorm_500 > 0.79 & Asset == 'SPX500_USD')|
+  (pnorm_500_roll_500_port > 0.63 & Asset == 'SPX500_USD')|
+  (pnorm_250_roll_250 > 0.69 & Asset == 'SPX500_USD')|
+  (pnorm_2000_mean_1000 > 0.59 & Asset == 'DE30_EUR')|
+  (pnorm_1001_roll_1001 > 0.59 & Asset == 'US2000_USD')|
+  (rolling_error_var_pnorm > 0.99 & Asset == 'US2000_USD')|
+  (pnorm_error_200_rate_100 > 0.97 & Asset == 'US2000_USD')
 "
 
 safely_upload_to_db <- safely(update_local_db_file, otherwise = "error")
-run_trades = FALSE
+run_trades = TRUE
 rm(start_date)
 
 while (current_time < end_time) {
@@ -228,7 +283,8 @@ while (current_time < end_time) {
   if(current_minute > 0 &
      current_minute < 5 &
      trades_opened == 0 &
-     run_trades == TRUE
+     run_trades == TRUE &
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 09:00:00", tz = "Australia/Canberra")
      # ( (current_hour) == 0)
   ) {
 
@@ -317,12 +373,14 @@ while (current_time < end_time) {
                 "EU50_EUR"
               ) %>% unique(),
             stop_factor_var = 10,
+            # stop_factor_var = 5,
             currency_conversion = currency_conversion,
             asset_infor = asset_infor,
             db_location = db_location,
-            start_date = "2021-11-01",
+            start_date = as.character(today() - months(12)),
             profit_factor_var = 50,
             risk_dollar_value_var = 5,
+            # risk_dollar_value_var = 3,
             end_period = 132,
             trade_direction = "Long",
             end_point_loss = -5,
@@ -335,72 +393,124 @@ while (current_time < end_time) {
             dependant_var = "Final_Return",
             save_location = "C:/Users/Nikhil Chandra/Documents/trade_data/Day_Trader_Cor_Continuous_Models/",
             file_name = "EUR_EXPNDED_ONLY_NON_V3_NEW_MODEL",
-            training_date = "2022-02-01",
-            testing_date ="2021-11-01",
+            training_date = "2020-01-01",
+            testing_date = as.character(today() - months(12)),
             xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,120, 100),
             xtnd_ss_cols_BR_periods = c(100,200,300, 50, 150, 250, 350, 25, 500),
             lag_dependant = 132 + 1,
             auto_cor_cols = 40,
             cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16),
-            periods_to_use_deviation = c(1,10,20,30,40,50),
-            mean_periods_deviation = c(50, 100),
+            periods_to_use_deviation = c(1,10,20,30,40,50,60,70,80,90,100),
+            mean_periods_deviation = c(50, 100, 150,200,250,300, 350,400),
+
 
             estimate_trades = TRUE,
             trade_statement = trade_statement_EUR_ONLY,
-            current_time = current_time
+            current_time = current_time,
+            end_date = NULL
           )
 
         message(dim(single_asset_model_trades_EUR_ONLY)[1])
 
-        # single_asset_model_trades_AUD_ONLY <-
-        #   portfolio_no_V3_New_algo_variant(
-        #     assets_to_port =
-        #       c(
-        #         "AUD_NZD",
-        #         "NZD_USD",
-        #         "AUD_USD",
-        #         "AUD_JPY"
-        #       ) %>% unique(),
-        #     stop_factor_var = 25,
-        #     currency_conversion = currency_conversion,
-        #     asset_infor = asset_infor,
-        #     db_location = db_location,
-        #     # start_date = "2021-11-01",
-        #     start_date = "2021-11-30",
-        #     profit_factor_var = 50,
-        #     risk_dollar_value_var = 5,
-        #     end_period = 132,
-        #     trade_direction = "Long",
-        #     end_point_loss = -5,
-        #     end_point_profit = 10,
-        #     regression_length = 25000,
-        #     direct_return_cols = 24,
-        #     lag_value_error = 132 + 1,
-        #     low_to_price_lengths = c(400),
-        #     cor_period = c(50),
-        #     dependant_var = "Final_Return",
-        #     save_location = "C:/Users/Nikhil Chandra/Documents/trade_data/Day_Trader_Cor_Continuous_Models/",
-        #     file_name = "AUD_NZD_COMBO_NON_V3_NEW_MODEL",
-        #     training_date = "2022-02-01",
-        #     testing_date ="2021-11-01",
-        #     xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,120, 100),
-        #     xtnd_ss_cols_BR_periods = c(100,200,300, 50, 150, 250, 350, 25, 500),
-        #     lag_dependant = 132 + 1,
-        #     auto_cor_cols = 40,
-        #     cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16),
-        #     periods_to_use_deviation = c(1,10,20,30,40,50),
-        #     mean_periods_deviation = c(50, 100),
-        #     estimate_trades = TRUE,
-        #     trade_statement = trade_statment_AUD_ONLY,
-        #     current_time = current_time
-        #   )
+        single_asset_model_trades_USD_ONLY <-
+          portfolio_no_V3_New_algo_variant(
+            assets_to_port =
+              c(
+                "USD_MXN",
+                "USD_SEK",
+                "USD_SGD",
+                "USD_JPY"
+              ) %>% unique(),
+            stop_factor_var = 15,
+            # stop_factor_var = 5,
+            currency_conversion = currency_conversion,
+            asset_infor = asset_infor,
+            db_location = db_location,
+            start_date = as.character(today() - months(12)),
+            profit_factor_var = 50,
+            risk_dollar_value_var = 5,
+            # risk_dollar_value_var = 3,
+            end_period = 132,
+            trade_direction = "Long",
+            end_point_loss = -5,
+            end_point_profit = 16.66667,
+            regression_length = 25000,
+            direct_return_cols = 24,
+            lag_value_error = 132 + 1,
+            low_to_price_lengths = c(400),
+            cor_period = c(50),
+            dependant_var = "Final_Return",
+            save_location = "C:/Users/Nikhil Chandra/Documents/trade_data/Day_Trader_Cor_Continuous_Models/",
+            file_name = "USD_EXPNDED_ONLY_NON_V3_NEW_MODEL",
+            training_date = "2020-01-01",
+            testing_date = as.character(today() - months(12)),
+            xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,120, 100),
+            xtnd_ss_cols_BR_periods = c(100,200,300, 50, 150, 250, 350, 25, 500),
+            lag_dependant = 132 + 1,
+            auto_cor_cols = 40,
+            cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16),
+            periods_to_use_deviation = c(1,10,20,30,40,50,60,70,80,90,100),
+            mean_periods_deviation = c(50, 100, 150,200,250,300, 350,400),
 
-        # message(dim(single_asset_model_trades_AUD_ONLY)[1])
+            estimate_trades = TRUE,
+            trade_statement = trade_statment_USD_ONLY,
+            current_time = current_time,
+            end_date = NULL
+          )
+
+        message(dim(single_asset_model_trades_USD_ONLY)[1])
+
+        single_asset_model_trades_EQUITIES_ONLY <-
+          portfolio_no_V3_New_algo_variant(
+            assets_to_port =
+              c(
+                "SPX500_USD",
+                "DE30_EUR",
+                "US2000_USD"
+              ) %>% unique(),
+            stop_factor_var = 5,
+            currency_conversion = currency_conversion,
+            asset_infor = asset_infor,
+            db_location = db_location,
+            start_date = as.character(today() - months(12)),
+            profit_factor_var = 50,
+            risk_dollar_value_var = 5,
+            end_period = 132,
+            trade_direction = "Long",
+            end_point_loss = -5,
+            end_point_profit = 50,
+            regression_length = 25000,
+            direct_return_cols = 24,
+            lag_value_error = 132 + 1,
+            low_to_price_lengths = c(400),
+            cor_period = c(50),
+            dependant_var = "Final_Return",
+            save_location = "C:/Users/Nikhil Chandra/Documents/trade_data/Day_Trader_Cor_Continuous_Models/",
+            file_name = "EQUITIES_ONLY_NON_V3_NEW_MODEL",
+            training_date = "2020-01-01",
+            testing_date = as.character(today() - months(12)),
+            xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,120, 100),
+            xtnd_ss_cols_BR_periods = c(100,200,300, 50, 150, 250, 350, 25, 500),
+            lag_dependant = 132 + 1,
+            auto_cor_cols = 40,
+            cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16),
+            periods_to_use_deviation = c(1,10,20,30,40,50,60,70,80,90,100),
+            mean_periods_deviation = c(50, 100, 150,200,250,300, 350,400),
+
+            estimate_trades = TRUE,
+            trade_statement = trade_statement_Equities,
+            current_time = current_time,
+            end_date = NULL
+          )
+
+        message(dim(single_asset_model_trades_USD_ONLY)[1])
+
         message(glue::glue("Finish Time {now(tz = 'Australia/Canberra')}"))
 
         single_asset_model_trades_filt <-
-          single_asset_model_trades_EUR_ONLY
-          # bind_rows(single_asset_model_trades_AUD_ONLY)
+          single_asset_model_trades_EUR_ONLY %>%
+          bind_rows(single_asset_model_trades_USD_ONLY) %>%
+          bind_rows(single_asset_model_trades_EQUITIES_ONLY)
         tictoc::toc()
 
         message(dim(single_asset_model_trades_filt)[1])
@@ -578,13 +688,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-10-26 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-12-07 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-10-26 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 
@@ -688,22 +798,22 @@ while (current_time < end_time) {
         ) %>%
         mutate(time_in_process = as.numeric(time_in_process),
                unrealizedPL = as.numeric(unrealizedPL),
-               trueUnrealizedPL = as.numeric(trueUnrealizedPL),
+               unrealizedPL = as.numeric(unrealizedPL),
                end_point_profit = as.numeric(end_point_profit),
                end_point_loss = as.numeric(end_point_loss) ) %>%
         mutate(
           flagged_for_close =
-            (time_in_process >= periods_ahead) | (trueUnrealizedPL >= end_point_profit) |
-            (trueUnrealizedPL <= end_point_loss),
-          how_far_from_profit = ( abs(trueUnrealizedPL) - abs(end_point_profit) ),
-          how_far_from_loss = ( abs(trueUnrealizedPL) - abs(end_point_loss) )
+            (time_in_process >= periods_ahead) | (unrealizedPL >= end_point_profit) |
+            (unrealizedPL <= end_point_loss),
+          how_far_from_profit = ( abs(unrealizedPL) - abs(end_point_profit) ),
+          how_far_from_loss = ( abs(unrealizedPL) - abs(end_point_loss) )
         )
 
       positions_tagged_as_part_of_algo <-
         positions_tagged_as_part_of_algo_raw %>%
         filter(
-          (time_in_process >= periods_ahead) | (trueUnrealizedPL >= end_point_profit) |
-            (trueUnrealizedPL <= end_point_loss) | flagged_for_close == TRUE
+          (time_in_process >= periods_ahead) | (unrealizedPL >= end_point_profit) |
+            (unrealizedPL <= end_point_loss) | flagged_for_close == TRUE
         )
 
 

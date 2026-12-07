@@ -65,7 +65,7 @@ asset_infor <- get_instrument_info()
 #---------------------Data
 load_custom_functions()
 db_location = "C:/Users/Nikhil Chandra/Documents/Asset Data/Oanda_Asset_Data_Most_Assets_2025-09-13.db"
-start_date = "2017-01-01"
+start_date = "2016-01-01"
 end_date = today() %>% as.character()
 Indices_Metals_Bonds <- list()
 
@@ -93,7 +93,7 @@ cor_period = c(50)
 dependant_var = "Final_Return"
 save_location = "C:/Users/Nikhil Chandra/Documents/trade_data/Day_Trader_Cor_Continuous_Models/"
 file_name = "EUR_EXPNDED_ONLY_NON_V3_NEW_MODEL"
-training_date = "2022-02-01"
+training_date = "2020-01-01"
 testing_date = as_date(training_date) + months(3)
 
 xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,120, 100)
@@ -102,8 +102,8 @@ lag_dependant = end_period + 1
 auto_cor_cols = 40
 cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16)
 
-periods_to_use_deviation = c(1,10,20,30,40,50)
-mean_periods_deviation = c(50, 100)
+periods_to_use_deviation = c(1,10,20,30,40,50,60,70,80,90,100)
+mean_periods_deviation = c(50, 100, 150,200,250,300, 350,400)
 
 Indices_Metals_Bonds[[1]] <-
   get_db_data_quickly_algo(

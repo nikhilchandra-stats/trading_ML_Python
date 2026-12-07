@@ -3345,19 +3345,22 @@ portfolio_no_V3_New_algo_variant <-
     file_name = "AUD_CURR_NON_V3_NEW_MODEL",
     training_date = "2022-02-01",
     testing_date = NULL,
-    xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,120, 100),
-    xtnd_ss_cols_BR_periods = c(100,200,300, 50, 150, 250, 350, 25, 500),
+    xtnd_ss_cols_PR_cols ,
+    xtnd_ss_cols_BR_periods ,
     lag_dependant = end_period + 1,
     auto_cor_cols = 40,
-    cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16),
-    periods_to_use_deviation = c(1,10,20,30,40,50),
-    mean_periods_deviation = c(50, 100),
+    cor_skip_periods,
+    periods_to_use_deviation ,
+    mean_periods_deviation,
     estimate_trades = FALSE,
     trade_statement = NULL,
-    current_time = now() %>% as_datetime()
+    current_time = now() %>% as_datetime(),
+    end_date = NULL
   ) {
 
     if(is.null(testing_date)) { testing_date <- training_date}
+
+    if(is.null(end_date)) {end_date = as.character(today() + days(30))}
 
     Indices_Metals_Bonds <- list()
 
@@ -3365,7 +3368,7 @@ portfolio_no_V3_New_algo_variant <-
       get_db_data_quickly_algo(
         db_location = db_location,
         start_date = start_date,
-        end_date = as.character(today() + days(30)),
+        end_date = end_date,
         time_frame = "H1",
         bid_or_ask = "ask",
         assets =   assets_to_port
@@ -3375,7 +3378,7 @@ portfolio_no_V3_New_algo_variant <-
       get_db_data_quickly_algo(
         db_location = db_location,
         start_date = start_date,
-        end_date = as.character(today() + days(30)),
+        end_date = end_date,
         time_frame = "H1",
         bid_or_ask = "bid",
         assets =   assets_to_port
@@ -3763,11 +3766,11 @@ additional_error_rate_calc <-
           "
     error_rate_mean_{.x} =
       case_when(
-        lag(Final_Return) == 0 | is.na(lag(Final_Return, {.x} + 132 )) ~ 0,
-        lag(predicted + 132) > 0 & lag(Final_Return, {.x}+ 132) > 0  ~ 1,
-        lag(predicted + 132) < 0 & lag(Final_Return, {.x}+ 132) < 0  ~ 1,
-        lag(predicted + 132) > 0 & lag(Final_Return, {.x}+ 132) < 0 ~ -1,
-        lag(predicted + 132) < 0 & lag(Final_Return, {.x}+ 132) > 0 ~ -1
+        lag(Final_Return, {.x} + 133) == 0 | is.na(lag(Final_Return, {.x} + 133 )) ~ 0,
+        lag(predicted, {.x} + 133) > 0 & lag(Final_Return, {.x}+ 133) > 0  ~ 1,
+        lag(predicted, {.x} + 133) < 0 & lag(Final_Return, {.x}+ 133) < 0  ~ 1,
+        lag(predicted, {.x} + 133) > 0 & lag(Final_Return, {.x}+ 133) < 0 ~ -1,
+        lag(predicted, {.x} + 133) < 0 & lag(Final_Return, {.x}+ 133) > 0 ~ -1
       )"
         )
       ) %>%
