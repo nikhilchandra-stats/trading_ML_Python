@@ -65,40 +65,50 @@ asset_infor <- get_instrument_info()
 #---------------------Data
 load_custom_functions()
 db_location = "C:/Users/nikhi/Documents//Asset Data/Oanda_Asset_Data_Most_Assets_2025-09-13.db"
-start_date = "2022-01-01"
+start_date = "2016-01-01"
 training_date = "2026-11-20"
 end_date = today() %>% as.character()
 Indices_Metals_Bonds <- list()
 
-assets_to_port =
-  c(
-    "NAS100_USD",
-    "US2000_USD",
-    "AU200_AUD",
-    'JP225_USD',
-    "DE30_EUR",
-    "XAU_USD",
-    "XAU_EUR",
-    "XAU_GBP",
-    "XAG_USD",
-    "XAG_EUR",
-    "XAG_GBP",
-    "USD_JPY",
-    "USD_CAD",
-    "USD_CHF",
-    "USD_SEK",
-    "EUR_USD",
-    "GBP_USD",
-    "EUR_GBP"
-  ) %>% unique()
+# assets_to_port =
+#   c(
+#     "NAS100_USD",
+#     "US2000_USD",
+#     "AU200_AUD",
+#     'JP225_USD',
+#     "DE30_EUR",
+#     "XAU_USD",
+#     "XAU_EUR",
+#     "XAU_GBP",
+#     "XAG_USD",
+#     "XAG_EUR",
+#     "XAG_GBP",
+#     "USD_JPY",
+#     "USD_CAD",
+#     "USD_CHF",
+#     "USD_SEK",
+#     "EUR_USD",
+#     "GBP_USD",
+#     "EUR_GBP"
+#   ) %>% unique()
 
-stop_factor_var = 5
-profit_factor_var = 10
-risk_dollar_value_var = 5
+assets_to_port <- c("NAS100_USD", "XAU_USD",
+                    "USD_JPY", "USD_CAD", "USD_CHF", "USD_SEK")
+
+assets_to_port_short <- c("NAS100_USD", "XAU_USD")
+assets_to_port_long <- c("USD_JPY", "USD_CAD", "USD_CHF", "USD_SEK")
+
+stop_factor_var = 4
+profit_factor_var = 8
+stop_factor_var_long = 12
+profit_factor_var_long = 24
+risk_dollar_value_var = 4
 end_period = 132
 trade_direction = "Long"
-end_point_loss = -5
-end_point_profit = 10
+end_point_loss = -4
+end_point_profit = 8
+end_point_loss_long = -4
+end_point_profit_long = 8
 
 Indices_Metals_Bonds[[1]] <-
   get_db_data_quickly_algo(
@@ -124,10 +134,10 @@ Indices_Metals_Bonds[[2]] <-
 Indices_Metals_Bonds[[1]] <- Indices_Metals_Bonds[[1]] %>% filter(Date <= training_date)
 Indices_Metals_Bonds[[2]] <- Indices_Metals_Bonds[[2]] %>% filter(Date <= training_date)
 
-portfolio_data_train <-
+portfolio_data_train_short <-
   get_portfolio_model_fast_summed_port_optimised(
     asset_data = Indices_Metals_Bonds %>% map(~ .x %>% filter(Date < training_date)),
-    asset_of_interest = assets_to_port,
+    asset_of_interest = assets_to_port_short,
     stop_factor_var = stop_factor_var,
     profit_factor_var = profit_factor_var,
     risk_dollar_value_var = risk_dollar_value_var,
@@ -146,26 +156,84 @@ portfolio_data_train <-
     return_only_Final = TRUE
   )
 
+portfolio_data_train_long <-
+  get_portfolio_model_fast_summed_port_optimised(
+    asset_data = Indices_Metals_Bonds %>% map(~ .x %>% filter(Date < training_date)),
+    asset_of_interest = assets_to_port_long,
+    stop_factor_var = stop_factor_var_long,
+    profit_factor_var = profit_factor_var_long,
+    risk_dollar_value_var = risk_dollar_value_var,
+    end_period = end_period,
+    time_frame = "H1",
+    trade_direction = trade_direction,
+    currency_conversion = currency_conversion,
+    asset_infor = asset_infor,
+    end_point_loss = end_point_loss_long,
+    end_point_profit = end_point_profit_long,
+    sum_as_portfolio = TRUE,
+
+    overwrite_volume = NULL,
+    min_volume_only = FALSE,
+    return_only_interested_col = FALSE,
+    return_only_Final = TRUE
+  )
+
+portfolio_data_train <-
+  portfolio_data_train_short %>%
+  bind_rows(portfolio_data_train_long)
+
+rm(portfolio_data_train_short, portfolio_data_train_long)
+gc()
+
 all_cor_data_combined <-
   get_all_cor_data_combined(
     return_data = portfolio_data_train,
-    assets_to_port =assets_to_port,
+    assets_to_port = assets_to_port,
     col_for_use = 'period_return_132_Price',
-    cor_period = 250,
+    cor_period = 100,
     lag_used = 133,
-    pnorm_period = 250
+    pnorm_period = 100,
+    run_cumulative_sum = FALSE,
+    estimate_trades = FALSE,
+    trade_statement = NULL,
+    current_time = now() %>% as_datetime()
   )
 
 
 trade_statment <-
-  "(Asset1 == 'NAS100_USD' & Asset2 == 'XAU_USD' & cor_250 < 0)
-   # (Asset1 == 'NAS100_USD' & Asset2 == 'XAG_EUR' & cor_250 > 0)
   "
+
+  # Long 12,24  Short 4,8
+  (Asset1 == 'NAS100_USD' & Asset2 == 'XAU_USD' & cor_100_pnorm_100 > 0.85)|
+  (Asset1 == 'NAS100_USD' & Asset2 == 'USD_CAD' & cor_100_pnorm_100 < 0.1)|
+  (Asset1 == 'NAS100_USD' & Asset2 == 'USD_SEK' & cor_100_pnorm_100 < 0.075)|
+  (Asset1 == 'NAS100_USD' & Asset2 == 'USD_CHF'
+    & cor_100_pnorm_100 > 0.015 & cor_100_pnorm_100 < 0.1 )|
+
+  (Asset1 == 'XAU_USD' & Asset2 == 'USD_CAD' & cor_100_pnorm_100 > 0.75 )|
+  (Asset1 == 'XAU_USD' & Asset2 == 'USD_SEK' & cor_100_pnorm_100 < 0.15 )|
+
+  (Asset1 == 'XAU_USD' & Asset2 == 'USD_JPY' & cor_100_pnorm_100 > 0.875 )|
+  (Asset1 == 'XAU_USD' & Asset2 == 'USD_JPY' & cor_100_pnorm_100 < 0.125 )
+  # (Asset1 == 'XAU_USD' & Asset2 == 'USD_JPY' & cor_100_pnorm_100 < 0.2 )
+  # (Asset1 == 'NAS100_USD' & Asset2 == 'USD_JPY' & cor_100_pnorm_100 > 0.9 )|
+  # (Asset1 == 'NAS100_USD' & Asset2 == 'USD_JPY' & cor_100_pnorm_100 < 0.1 )
+  "
+
+date_filter <- '2020-11-01'
+asset1_filt <- c("XAU_USD")
+asset2_filt <- c("USD_JPY")
 
 analyse_performance <-
   all_cor_data_combined %>%
-  filter(Asset1 == 'NAS100_USD') %>%
-  filter(Asset2 %in% c( 'XAU_USD') ) %>%
+  filter(Date <= date_filter) %>%
+  # filter(Date >= "2026-01-01") %>%
+  # filter(
+  #     Asset1 == 'XAU_USD',
+  #     Asset2 == 'XAG_USD'
+  # ) %>%
+  filter(Asset1 %in%  asset1_filt )%>%
+  filter(Asset2 %in% asset2_filt ) %>%
   group_by(Asset2) %>%
   mutate(
     trade_col = eval(parse(text = trade_statment))
@@ -209,4 +277,68 @@ analyse_performance %>%
   theme_minimal() +
   scale_y_continuous(n.breaks = 20) +
   theme(legend.position = "bottom")
+
+
+all_cor_data_combined %>%
+  filter(Date <= date_filter) %>%
+  # filter(
+  #     Asset1 == 'XAG_USD',
+  #     Asset2 == 'USD_JPY'
+  # ) %>%
+  filter(Asset1 %in%  asset1_filt )%>%
+  filter(Asset2 %in% asset2_filt ) %>%
+  mutate(
+    trade_col = eval(parse(text = trade_statment))
+  ) %>%
+  mutate(
+    trade_col = case_when(trade_col == TRUE ~ "Long", TRUE ~ "No Trade")
+  ) %>%
+  filter(trade_col == "Long") %>%
+  group_by(Date) %>%
+  summarise(Final_Return = sum(combined_sum, na.rm = T)) %>%
+  ungroup() %>%
+  arrange(Date, .by_group = TRUE) %>%
+  mutate(
+    Final_Return_Cumulative = cumsum(Final_Return)
+  ) %>%
+  mutate(
+    X = Final_Return_Cumulative - lag(Final_Return_Cumulative, 50),
+    XX = Final_Return_Cumulative - lag(Final_Return_Cumulative, 100),
+    XX2 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 150),
+    XX3 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 200),
+    XX4 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 400),
+    XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
+    XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000),
+    XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250),
+    XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500),
+    XX9 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2750),
+    XX10 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3000),
+    XX11 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3250),
+    XX12 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3500),
+    XX13 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 25)
+  ) %>%
+  summarise(
+    min0 = min(X, na.rm = T),
+    min1 = min(XX, na.rm = T),
+    min2 = min(XX2, na.rm = T),
+    min3 = min(XX3, na.rm = T),
+    min4 = min(XX4, na.rm = T),
+    min5 = min(XX5, na.rm = T),
+    min6 = min(XX6, na.rm = T),
+    min7 = min(XX7, na.rm = T),
+    min8 = min(XX8, na.rm = T),
+    min9 = min(XX9, na.rm = T),
+    min10 = min(XX10, na.rm = T),
+    min11 = min(XX11, na.rm = T),
+    min12 = min(XX12, na.rm = T),
+    min13 = min(XX13, na.rm = T)
+  )   %>%
+  ungroup() %>%
+  mutate(Asset = 'Portfolio') %>%
+  pivot_longer(cols = -c(Asset), names_to = "min_var", values_to = "worst_downturn") %>%
+  slice_min(worst_downturn) %>%
+  ungroup() %>%
+  dplyr::select(-min_var)
+
+
 

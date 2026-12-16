@@ -228,24 +228,28 @@ assets_to_use_algo <- assets_to_algo
 #Done
 trade_statement_AUD_STOP_10 <-
   "
+  (pnorm_50_roll_50_port > 0.77 & Asset == 'AUD_USD')|
   (pnorm_1001_port > 0.83 & Asset == 'AUD_USD')|
-  (pnorm_100_port > 0.85 & Asset == 'AUD_USD')|
   (pnorm_1500_mean_10_port > 0.83 & Asset == 'AUD_USD')|
-  (pnorm_50_roll_50_port > 0.75 & Asset == 'AUD_USD')|
-  (pnorm_1500_port > 0.83 & Asset == 'AUD_USD')|
-
+  (pnorm_500 > 0.85 & Asset == 'AUD_USD')|
+  (pnorm_2000_roll_2000 > 0.55 & Asset == 'AUD_NZD')|
   (pnorm_1001_port > 0.83 & Asset == 'NZD_USD')|
   (pnorm_100_roll_100_port > 0.75 & Asset == 'NZD_USD')|
-  (pnorm_1500_mean_10_port > 0.83 & Asset == 'NZD_USD')|
-  (pnorm_50_roll_50_port > 0.75 & Asset == 'NZD_USD')|
-  (pnorm_2000_mean_1000 > 0.65 & Asset == 'NZD_USD')|
-
+  (pnorm_1500_port > 0.83 & Asset == 'AUD_USD')|
   (pnorm_error_100_rate_50 > 0.99 & Asset == 'AUD_CAD')|
+  (pnorm_100_roll_100_port > 0.75 & Asset == 'AUD_USD')|
+  (pnorm_1500_mean_10_port > 0.83 & Asset == 'NZD_USD')|
+  (pnorm_500_port > 0.85 & Asset == 'NZD_USD')|
+  (pnorm_50_roll_50_port > 0.77 & Asset == 'AUD_CAD')|
+  (pnorm_2000_mean_1000 > 0.65 & Asset == 'NZD_USD')|
+  (pnorm_error_100_rate_50 > 0.99 & Asset == 'AUD_CHF')|
   (pnorm_error_100_rate_100 > 0.99 & Asset == 'AUD_CAD')|
-
-  (pnorm_50_roll_50 > 0.67 & Asset == 'AUD_NZD')|
-  (pnorm_error_100_rate_50 > 0.99 & Asset == 'AUD_CHF')
-
+  (pnorm_250_port > 0.83 & Asset == 'AUD_USD')|
+  (pnorm_1001_port_roll_100 > 0.79 & Asset == 'AUD_USD')|
+  (pnorm_1500_port > 0.83 & Asset == 'NZD_USD')|
+  (pnorm_error_75_rate_50 > 0.99 & Asset == 'AUD_CHF')|
+  (pnorm_250_port > 0.85 & Asset == 'NZD_USD')|
+  (pnorm_2000_mean_1000_roll_2000 > 0.57 & Asset == 'NZD_USD')
 "
 
 #altered USD is fine
@@ -334,7 +338,6 @@ trade_statement_ANTI_AUD_NZD_NON_V3_NEW_MODEL <-
   (pnorm_1500_roll_1500_port > 0.59 & Asset == 'XAG_NZD')|
   (pnorm_250 > 0.83 & Asset == 'XAG_NZD')|
   (pnorm_500 > 0.77 & Asset == 'XAG_NZD')|
-  # (pnorm_error_200_rate_100 > 0.99 & Asset == 'XAG_NZD')|
 
   (pnorm_2000_roll_2000 > 0.55 & Asset == 'EUR_NZD')|
   (pnorm_1500_mean_10_roll_1500 > 0.57 & Asset == 'EUR_NZD')|
@@ -356,32 +359,46 @@ trade_statement_ANTI_AUD_NZD_NON_V3_NEW_MODEL <-
 #Done
 trade_statement_MIXED_STOP_10_PROF_5_RISK_3 <-
   "
-  (pnorm_1001_port_roll_100 > 0.71 & Asset == 'BTC_USD')|
-  (pnorm_error_20_rate_50 > 0.99 & Asset == 'BTC_USD')|
-
-  (pnorm_1001_port_roll_100 > 0.69 & Asset == 'NAS100_USD')|
-  (pnorm_2000_mean_1000 > 0.55 & Asset == 'NAS100_USD')|
-  (pnorm_error_75_vs_50_rate_50 > 0.95 & Asset == 'NAS100_USD')|
-  (pnorm_error_200_rate_50 > 0.91 & Asset == 'NAS100_USD')|
-  (pnorm_error_75_rate_50 > 0.91 & Asset == 'NAS100_USD')|
-
-  (pnorm_error_20_rate_50 > 0.99 & Asset == 'USD_JPY')|
-  (pnorm_error_20_rate_100 > 0.95 & Asset == 'USD_JPY')|
-  (rolling_error_var_pnorm > 0.97 & Asset == 'USD_JPY')|
-  (pnorm_error_50_rate_50 > 0.97 & Asset == 'USD_JPY')|
-  (pnorm_error_5_rate_100 > 0.87 & Asset == 'USD_JPY')|
-
-  (pnorm_error_5_rate_50 > 0.99 & Asset == 'XAU_USD')|
-  (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XAU_USD')|
-  (pnorm_1500_roll_1500_port > 0.55 & Asset == 'XAU_USD')|
-  (pnorm_1001_roll_1001 > 0.57 & Asset == 'XAU_USD')|
-  (pnorm_2000_mean_1000 > 0.57 & Asset == 'XAU_USD')|
-
-  (pnorm_2000_roll_2000_port > 0.57 & Asset == 'XCU_USD')|
-  (pnorm_error_200_rate_50 > 0.97 & Asset == 'XCU_USD')|
-  (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XCU_USD')|
-  (pnorm_1500_roll_1500_port > 0.57 & Asset == 'XCU_USD')
-
+    (pnorm_error_200_rate_50 > 0.99 & Asset == 'USD_JPY')|
+    (rolling_error_var_pnorm > 0.99 & Asset == 'USD_JPY')|
+    (pnorm_error_100_rate_50 > 0.99 & Asset == 'XAU_USD')|
+    (pnorm_error_50_rate_50 > 0.99 & Asset == 'USD_JPY')|
+    (pnorm_error_5_rate_100 > 0.99 & Asset == 'USD_JPY')|
+    (pnorm_error_20_rate_100 > 0.99 & Asset == 'USD_JPY')|
+    (pnorm_2000_roll_2000 > 0.57 & Asset == 'XCU_USD')|
+    (pnorm_250_roll_250_port > 0.67 & Asset == 'USD_JPY')|
+    (pnorm_error_20_rate_50 > 0.99 & Asset == 'USD_JPY')|
+    (pnorm_50_roll_50_port > 0.75 & Asset == 'USD_JPY')|
+    (pnorm_error_200_rate_100 > 0.99 & Asset == 'XCU_USD')|
+    (pnorm_2000_roll_2000_port > 0.57 & Asset == 'XCU_USD')|
+    (pnorm_500_port > 0.83 & Asset == 'XAU_USD')|
+    (pnorm_1001_port_roll_100 > 0.77 & Asset == 'BTC_USD')|
+    (pnorm_1001_port_roll_100 > 0.77 & Asset == 'NAS100_USD')|
+    (pnorm_2000_roll_2000 > 0.55 & Asset == 'XAU_USD')|
+    (pnorm_error_5_rate_100 > 0.99 & Asset == 'BTC_USD')|
+    (pnorm_100_roll_100_port > 0.73 & Asset == 'BTC_USD')|
+    (pnorm_1500_roll_1500 > 0.59 & Asset == 'XCU_USD')|
+    (pnorm_100_roll_100 > 0.75 & Asset == 'XAU_USD')|
+    (pnorm_error_5_rate_50 > 0.99 & Asset == 'XAU_USD')|
+    (pnorm_500_roll_500 > 0.61 & Asset == 'XAU_USD')|
+    (pnorm_1500 > 0.81 & Asset == 'XCU_USD')|
+    (pnorm_500_roll_500 > 0.63 & Asset == 'XCU_USD')|
+    (rolling_error_var_pnorm > 0.97 & Asset == 'XCU_USD')|
+    (pnorm_error_75_rate_50 > 0.99 & Asset == 'BTC_USD')|
+    (pnorm_1001_roll_1001 > 0.61 & Asset == 'XCU_USD')|
+    (pnorm_error_20_rate_100 > 0.99 & Asset == 'BTC_USD')|
+    (pnorm_2000_roll_2000_port > 0.55 & Asset == 'NAS100_USD')|
+    (pnorm_error_50_rate_50 > 0.99 & Asset == 'BTC_USD')|
+    (pnorm_error_100_rate_100 > 0.99 & Asset == 'NAS100_USD')|
+    (pnorm_500_roll_500_port > 0.61 & Asset == 'XAU_USD')|
+    (pnorm_2000_roll_2000_port > 0.57 & Asset == 'XAU_USD')|
+    (pnorm_250_roll_250_port > 0.65 & Asset == 'NAS100_USD')|
+    (pnorm_error_75_vs_50_rate_50 > 0.99 & Asset == 'NAS100_USD')|
+    (pnorm_100_roll_100_port > 0.71 & Asset == 'NAS100_USD')|
+    (pnorm_error_20_rate_50 > 0.99 & Asset == 'BTC_USD')|
+    (pnorm_error_200_rate_100 > 0.97 & Asset == 'NAS100_USD')|
+    (pnorm_error_20_rate_100 > 0.95 & Asset == 'NAS100_USD')|
+    (pnorm_250_roll_250_port > 0.59 & Asset == 'BTC_USD')
 "
 
 safely_upload_to_db <- safely(update_local_db_file, otherwise = "error")
@@ -399,7 +416,8 @@ while (current_time < end_time) {
   if(current_minute > 0 &
      current_minute < 5 &
      trades_opened == 0 &
-     run_trades == TRUE
+     run_trades == TRUE &
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 09:00:00", tz = "Australia/Canberra")
      # ( (current_hour) == 0)
   ) {
 
@@ -968,13 +986,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-11-09 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-12-07 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-11-09 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 
@@ -1078,22 +1096,22 @@ while (current_time < end_time) {
         ) %>%
         mutate(time_in_process = as.numeric(time_in_process),
                unrealizedPL = as.numeric(unrealizedPL),
-               trueUnrealizedPL = as.numeric(trueUnrealizedPL),
+               unrealizedPL = as.numeric(unrealizedPL),
                end_point_profit = as.numeric(end_point_profit),
                end_point_loss = as.numeric(end_point_loss) ) %>%
         mutate(
           flagged_for_close =
-            (time_in_process >= periods_ahead) | (trueUnrealizedPL >= end_point_profit) |
-            (trueUnrealizedPL <= end_point_loss),
-          how_far_from_profit = ( abs(trueUnrealizedPL) - abs(end_point_profit) ),
-          how_far_from_loss = ( abs(trueUnrealizedPL) - abs(end_point_loss) )
+            (time_in_process >= periods_ahead) | (unrealizedPL >= end_point_profit) |
+            (unrealizedPL <= end_point_loss),
+          how_far_from_profit = ( abs(unrealizedPL) - abs(end_point_profit) ),
+          how_far_from_loss = ( abs(unrealizedPL) - abs(end_point_loss) )
         )
 
       positions_tagged_as_part_of_algo <-
         positions_tagged_as_part_of_algo_raw %>%
         filter(
-          (time_in_process >= periods_ahead) | (trueUnrealizedPL >= end_point_profit) |
-            (trueUnrealizedPL <= end_point_loss) | flagged_for_close == TRUE
+          (time_in_process >= periods_ahead) | (unrealizedPL >= end_point_profit) |
+            (unrealizedPL <= end_point_loss) | flagged_for_close == TRUE
         )
 
 

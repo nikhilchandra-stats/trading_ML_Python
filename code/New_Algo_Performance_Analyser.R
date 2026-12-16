@@ -88,7 +88,8 @@ all_result_data_sum <-
   all_result_data %>%
   filter(algo_name != "GAIN_NEG_COR_NON_V3_NEW_MODEL") %>%
   mutate(Date = as_datetime(Date)) %>%
-  filter(Date >= '2026-09-07') %>%
+  # filter(Date >= '2026-09-07') %>%
+  filter(Date >= '2026-11-09') %>%
   group_by(Date, trade_col) %>%
   summarise(Final_Return = sum(Final_Return)) %>%
   ungroup() %>%
@@ -102,6 +103,7 @@ combined_realised_simulated <-
   combined_results %>%
   dplyr::select(Date = date_open,
                 Net_Profit = Net_Profit) %>%
+  filter(Date >= '2026-11-09') %>%
   group_by(Date) %>%
   summarise(Final_Return = sum(Net_Profit, na.rm = T)) %>%
   arrange(Date) %>%
@@ -153,7 +155,7 @@ all_result_data_sum_Complete %>%
 
 all_result_data_sum_Complete %>%
   ungroup() %>%
-  # filter(Date >= '2023-01-01' & Date <= '2024-01-01') %>%
+  filter(Date >= '2026-10-01') %>%
   arrange(Date) %>%
   mutate(
     Final_Return_Cumulative = cumsum(Final_Return)

@@ -413,7 +413,8 @@ while (current_time < end_time) {
   if(current_minute > 0 &
      current_minute < 5 &
      trades_opened == 0 &
-     run_trades == TRUE
+     run_trades == TRUE &
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 09:00:00", tz = "Australia/Canberra")
      # ( (current_hour) == 0)
   ) {
 
@@ -880,13 +881,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-11-09 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-12-07 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-11-09 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 
@@ -990,22 +991,22 @@ while (current_time < end_time) {
         ) %>%
         mutate(time_in_process = as.numeric(time_in_process),
                unrealizedPL = as.numeric(unrealizedPL),
-               trueUnrealizedPL = as.numeric(trueUnrealizedPL),
+               unrealizedPL = as.numeric(unrealizedPL),
                end_point_profit = as.numeric(end_point_profit),
                end_point_loss = as.numeric(end_point_loss) ) %>%
         mutate(
           flagged_for_close =
-            (time_in_process >= periods_ahead) | (trueUnrealizedPL >= end_point_profit) |
-            (trueUnrealizedPL <= end_point_loss),
-          how_far_from_profit = ( abs(trueUnrealizedPL) - abs(end_point_profit) ),
-          how_far_from_loss = ( abs(trueUnrealizedPL) - abs(end_point_loss) )
+            (time_in_process >= periods_ahead) | (unrealizedPL >= end_point_profit) |
+            (unrealizedPL <= end_point_loss),
+          how_far_from_profit = ( abs(unrealizedPL) - abs(end_point_profit) ),
+          how_far_from_loss = ( abs(unrealizedPL) - abs(end_point_loss) )
         )
 
       positions_tagged_as_part_of_algo <-
         positions_tagged_as_part_of_algo_raw %>%
         filter(
-          (time_in_process >= periods_ahead) | (trueUnrealizedPL >= end_point_profit) |
-            (trueUnrealizedPL <= end_point_loss) | flagged_for_close == TRUE
+          (time_in_process >= periods_ahead) | (unrealizedPL >= end_point_profit) |
+            (unrealizedPL <= end_point_loss) | flagged_for_close == TRUE
         )
 
 

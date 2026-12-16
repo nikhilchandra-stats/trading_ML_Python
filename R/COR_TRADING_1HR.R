@@ -17,7 +17,7 @@ extract_Asset_price_col_and_cor <-
       arrange(Date, .by_group = TRUE) %>%
       group_by(Asset) %>%
       mutate(
-        !!as.name(col_to_choose) :=
+        col_to_analyse_cor :=
           lag(!!as.name(col_to_choose), lag_used)
       ) %>%
       group_by(Asset) %>%
@@ -29,20 +29,47 @@ extract_Asset_price_col_and_cor <-
         dat %>%
         group_by(Asset) %>%
         mutate(
-          !!as.name(col_to_choose) :=
-            ifelse( is.na(!!as.name(col_to_choose)), 0, !!as.name(col_to_choose) )
+          col_to_analyse_cor =
+            ifelse( is.na(col_to_analyse_cor), 0, col_to_analyse_cor )
         ) %>%
         mutate(
-          !!as.name(col_to_choose) :=
-            cumsum(!!as.name(col_to_choose))
+          col_to_analyse_cor =
+            cumsum(col_to_analyse_cor)
         )
     }
 
+    return_data_to_join_on <-
+      return_data %>%
+      ungroup() %>%
+      filter(Asset %in% c(asset1, asset2)) %>%
+      group_by(Asset) %>%
+      arrange(Date, .by_group = TRUE) %>%
+      dplyr::select(Date, Asset, !!as.name(col_to_choose) ) %>%
+      mutate(
+        Asset = paste0(Asset, "_returns")
+      ) %>%
+      pivot_wider(names_from = Asset,
+                  values_from = !!as.name(col_to_choose) ) %>%
+      mutate(
+        across( where(is.numeric), ~ ifelse(is.na(.),0, .) )
+      ) %>%
+      mutate(
+        !!as.name(glue::glue("combined_sum")) :=
+          !!as.name( glue::glue("{asset1}_returns") ) +
+          !!as.name( glue::glue("{asset2}_returns") )
+      ) %>%
+      dplyr::select(
+        Date,
+         Asset1_Return = !!as.name( glue::glue("{asset1}_returns") ),
+        Asset2_Return = !!as.name( glue::glue("{asset2}_returns") ),
+        combined_sum
+      )
+
     dat <-
       dat %>%
-      dplyr::select(Date, Asset, !!as.name(col_to_choose)) %>%
+      dplyr::select(Date, Asset, col_to_analyse_cor ) %>%
       pivot_wider(names_from = Asset,
-                  values_from = !!as.name(col_to_choose)) %>%
+                  values_from = col_to_analyse_cor ) %>%
       arrange(Date) %>%
       fill( c(!!as.name(asset1), !!as.name(asset2)), .direction = "down") %>%
       mutate(
@@ -65,9 +92,7 @@ extract_Asset_price_col_and_cor <-
         across(
           .cols = c(!!as.name(asset2), !!as.name(asset1)),
           .fns = ~ ifelse(is.na(.), 0, .)
-        ),
-        !!as.name(glue::glue("combined_sum")) :=
-          !!as.name(asset1) + !!as.name(asset2)
+        )
       ) %>%
       dplyr::select(-!!as.name(asset2), -!!as.name(asset1)) %>%
       mutate(
@@ -77,7 +102,7 @@ extract_Asset_price_col_and_cor <-
                             .before = pnorm_period),
         temp_sd =
           slider::slide_dbl(.x = !!as.name(glue::glue("cor_{cor_period}")),
-                            .f = ~ mean(.x, na.rm = T),
+                            .f = ~ sd(.x, na.rm = T),
                             .before = pnorm_period),
         !!as.name(glue::glue("cor_{cor_period}_pnorm_{pnorm_period}")) :=
           pnorm(
@@ -91,7 +116,8 @@ extract_Asset_price_col_and_cor <-
       mutate(
         Asset1 = asset1,
         Asset2 = asset2
-      )
+      ) %>%
+      left_join(return_data_to_join_on)
 
     return(dat)
 
@@ -306,3 +332,126 @@ get_all_cor_data_combined <-
 
 
   }
+
+
+get_algo_cor_info <-
+  function(
+    return_data = all_result_data_sum,
+    assets_to_port =distinct_algos,
+    col_for_use = 'Final_Return',
+    cor_period = 250,
+    lag_used = 132,
+    pnorm_period = 250,
+    estimate_trades = FALSE,
+    trade_statement = NULL,
+    run_cumulative_sum = FALSE,
+    current_time = now() %>% as_datetime()
+  ) {
+
+    distinct_algos <-
+      return_data %>%
+      distinct(algo_name) %>%
+      pull(algo_name)
+
+    all_cor_asset_statementes <-
+      list()
+    stored_names_for_dfr <-
+      c()
+
+    algos_to_port_tibble <-
+      distinct_algos %>%
+      map_dfr(
+        ~ tibble(
+          Algo1 = distinct_algos
+        ) %>%
+          mutate(
+            Algo2 = .x
+          )
+      ) %>%
+      distinct()
+
+    test <- algos_to_port_tibble %>%
+      mutate(
+        xx = row_number()
+      ) %>%
+      pivot_wider(names_from = Algo2, values_from = xx)
+
+    algos_to_rejoin <- test$Algo1
+
+    test <- test %>% dplyr::select(-Algo1)
+
+    test[lower.tri(test)] <- NA
+
+    test <-
+      tibble(Algo1 = algos_to_rejoin) %>%
+      bind_cols(test) %>%
+      pivot_longer(-c(Algo1), names_to = "Algo2", values_to = "remove_this") %>%
+      filter(!is.na(remove_this)) %>%
+      dplyr::select(-remove_this) %>%
+      filter(Algo1 != Algo2)
+
+    algos_to_port_tibble <- test
+
+    rm(test)
+
+    all_result_data_for_cor_analysis <-
+      return_data %>%
+      mutate(
+        Asset = algo_name
+      ) %>%
+      dplyr::select(-algo_name)
+
+    for (i in 1:dim(algos_to_port_tibble)[1] ) {
+
+      variable_name <-
+        glue::glue("{algos_to_port_tibble$Algo1[i]}_{algos_to_port_tibble$Algo2[i]}_cor_tibble")
+
+      all_cor_asset_statementes[[i]] <-
+        glue::glue(
+          "{variable_name} <-
+              extract_Asset_price_col_and_cor(
+              return_data = all_result_data_for_cor_analysis,
+              col_to_choose = '{col_for_use}',
+              asset1 = '{algos_to_port_tibble$Algo1[i]}',
+              asset2 = '{algos_to_port_tibble$Algo2[i]}',
+              cor_period = {cor_period},
+              lag_used = {lag_used},
+              pnorm_period = {pnorm_period},
+              run_cumulative_sum = {run_cumulative_sum}
+            )"
+        )
+
+      stored_names_for_dfr[i]  <- variable_name
+
+    }
+
+    eval_all_statements <-
+      all_cor_asset_statementes %>%
+      unlist() %>%
+      paste(collapse = "\n")
+
+    eval(parse(text = eval_all_statements))
+
+
+    model_predicted_data <-
+      stored_names_for_dfr %>%
+      map(
+        ~ eval(parse(text = .x))
+      ) %>%
+      reduce(bind_rows)
+
+    rm_all_statment <-
+      stored_names_for_dfr %>%
+      paste(collapse = ', ')
+
+    rm_all_statment <-
+      glue::glue("rm({rm_all_statment})")
+
+    eval(parse(text = rm_all_statment))
+
+    gc()
+
+    return(model_predicted_data)
+
+  }
+

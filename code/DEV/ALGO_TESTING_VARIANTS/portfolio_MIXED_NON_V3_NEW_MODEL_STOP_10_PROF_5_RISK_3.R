@@ -121,89 +121,30 @@ model_predicted_data <-
 
 names(model_predicted_data)
 
-trade_statment <-
-  "
-  # (pnorm_100 > 0.76 & Asset == 'NAS100_USD')|
-  # (pnorm_100 > 0.65 & Asset == 'USD_JPY')|
-  # (pnorm_50 > 0.7 & Asset == 'USD_JPY')|
-  # (pnorm_50 > 0.81 & Asset == 'XAU_USD')|
-  # (pnorm_50 > 0.860 & Asset == 'XCU_USD')|
-  # (pnorm_50 > 0.72 & Asset == 'NAS100_USD')|
-  # (pnorm_250 > 0.78 & Asset == 'NAS100_USD')|
-  # (pnorm_250 > 0.77 & Asset == 'USD_JPY')|
-  # (pnorm_250_port > 0.66)|
-  # (pnorm_500 > 0.835 & Asset == 'BTC_USD')|
-  # (pnorm_500 > 0.835 & Asset == 'NAS100_USD')|
-  # (pnorm_500 > 0.760 & Asset == 'XAU_USD')|
-  # (pnorm_500 > 0.835 & Asset == 'USD_JPY')|
-  # (pnorm_500 > 0.6 & pnorm_500 < 0.8 & Asset == 'XCU_USD')|
-  # (pnorm_1001 > 0.685 & Asset == 'XAU_USD')|
-  # (pnorm_1001_port > 0.585 & Asset == 'XAU_USD')|
-  # (pnorm_1001_port > 0.560 & Asset == 'NAS100_USD')|
-  # (pnorm_1001_port > 0.8 & Asset == 'USD_JPY')|
-  # (pnorm_1001_port > 0.785 & Asset == 'XCU_USD')|
-
-  (pnorm_error_5_vs_100rate_100 > 0.985 & Asset == 'XCU_USD')|
-  (pnorm_error_5_vs_100rate_100 > 0.985 & Asset == 'NAS100_USD')|
-  (pnorm_error_75_vs_50_rate_50 > 0.910 & Asset == 'XAU_USD')|
-  (pnorm_error_75_vs_50_rate_50 > 0.985 & Asset == 'USD_JPY')|
-  (pnorm_error_75_vs_50_rate_50 > 0.935 & Asset == 'XCU_USD')|
-  (pnorm_error_75_rate_50 > 0.985 & Asset == 'BTC_USD')|
-  (pnorm_error_75_rate_50 > 0.985 & Asset == 'XAU_USD')|
-  (pnorm_error_75_rate_50 > 0.785 & Asset == 'USD_JPY')|
-  (pnorm_error_5_rate_50 > 0.985 & Asset == 'BTC_USD')|
-  (pnorm_error_5_rate_50 > 0.985 & Asset == 'NAS100_USD')|
-  (pnorm_error_5_rate_50 > 0.985 & Asset == 'XAU_USD')|
-  (pnorm_error_5_rate_50 > 0.785 & Asset == 'XCU_USD')|
-  (pnorm_error_5_rate_50 > 0.98 & Asset == 'USD_JPY')|
-  (pnorm_error_5_rate_100 > 0.99 & Asset == 'USD_JPY')|
-  (pnorm_error_5_rate_100 > 0.785 & Asset == 'XCU_USD')|
-  (pnorm_error_5_rate_100 > 0.89 & Asset == 'XAU_USD')|
-  (pnorm_error_5_rate_100 > 0.96 & Asset == 'BTC_USD')|
-  (pnorm_error_5_rate_100 > 0.98 & Asset == 'NAS100_USD')|
-  (pnorm_error_200_rate_50 > 0.985 & Asset == 'BTC_USD')|
-  (pnorm_error_200_rate_50 > 0.985 & Asset == 'NAS100_USD')|
-  (pnorm_error_200_rate_50 > 0.985 & Asset == 'USD_JPY')|
-  (pnorm_error_200_rate_50 > 0.985 & Asset == 'XAU_USD')
-
-"
-
 #New Better Statement
+statement_collector <- c()
+best_probs_for_statement <-
+  best_probs %>%
+  arrange(desc(worst_downturn))
+
+for (i in 1:40) {
+
+  statement_collector[i] <-
+    glue::glue("({best_probs_for_statement$col_to_test[i]} > {best_probs_for_statement$threshold[i]} & Asset == '{best_probs_for_statement$Asset[i]}')")
+
+}
+
 trade_statment <-
-  "
-  (pnorm_1001_port_roll_100 > 0.71 & Asset == 'BTC_USD')|
-  (pnorm_error_20_rate_50 > 0.99 & Asset == 'BTC_USD')|
+  statement_collector %>%
+  paste(collapse = "|\n")
 
-  (pnorm_1001_port_roll_100 > 0.69 & Asset == 'NAS100_USD')|
-  (pnorm_2000_mean_1000 > 0.55 & Asset == 'NAS100_USD')|
-  (pnorm_error_75_vs_50_rate_50 > 0.95 & Asset == 'NAS100_USD')|
-  (pnorm_error_200_rate_50 > 0.91 & Asset == 'NAS100_USD')|
-  (pnorm_error_75_rate_50 > 0.91 & Asset == 'NAS100_USD')|
-
-  (pnorm_error_20_rate_50 > 0.99 & Asset == 'USD_JPY')|
-  (pnorm_error_20_rate_100 > 0.95 & Asset == 'USD_JPY')|
-  (rolling_error_var_pnorm > 0.97 & Asset == 'USD_JPY')|
-  (pnorm_error_50_rate_50 > 0.97 & Asset == 'USD_JPY')|
-  (pnorm_error_5_rate_100 > 0.87 & Asset == 'USD_JPY')|
-
-  (pnorm_error_5_rate_50 > 0.99 & Asset == 'XAU_USD')|
-  (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XAU_USD')|
-  (pnorm_1500_roll_1500_port > 0.55 & Asset == 'XAU_USD')|
-  (pnorm_1001_roll_1001 > 0.57 & Asset == 'XAU_USD')|
-  (pnorm_2000_mean_1000 > 0.57 & Asset == 'XAU_USD')|
-
-  (pnorm_2000_roll_2000_port > 0.57 & Asset == 'XCU_USD')|
-  (pnorm_error_200_rate_50 > 0.97 & Asset == 'XCU_USD')|
-  (pnorm_1500_mean_10_roll_1500_port > 0.57 & Asset == 'XCU_USD')|
-  (pnorm_1500_roll_1500_port > 0.57 & Asset == 'XCU_USD')
-
-"
+writeLines(trade_statment, "output.txt")
 
 analyse_performance <-
   model_predicted_data %>%
   # filter(Asset %in% c('XAU_USD')) %>%
   # filter(Date >= "2026-05-01") %>%
-  filter(Date >= "2026-09-01") %>%
+  # filter(Date >= "2026-09-01") %>%
   group_by(Asset) %>%
   mutate(
     trade_col = eval(parse(text = trade_statment))
@@ -1140,9 +1081,30 @@ all_sim_data <-
 
 best_returns <-
   all_sim_data %>%
-  filter(threshold >= 0.55) %>%
+  filter(threshold >= 0.55, Total_Trades >= 1000, Final_Return > 500) %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(TRUE_pos_rate) %>%
+  ungroup() %>%
   group_by(col_to_test, Asset) %>%
   slice_max(Final_Return) %>%
   ungroup() %>%
   group_by(Asset) %>%
-  slice_max(Final_Return, n = 3)
+  slice_max(TRUE_pos_rate, n = 3)
+
+best_probs <-
+  all_sim_data %>%
+  mutate(
+    Worst_Ratio = abs(Final_Return/worst_downturn)
+  ) %>%
+  filter(threshold >= 0.5, Total_Trades >= 1000,
+         Final_Return > 500, Worst_Ratio > 1.25) %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(worst_downturn) %>%
+  ungroup() %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(TRUE_pos_rate) %>%
+  ungroup() %>%
+  group_by(Asset) %>%
+  slice_max(worst_downturn, n = 10) %>%
+  group_by(Asset) %>%
+  slice_max(TRUE_pos_rate, n = 8)

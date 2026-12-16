@@ -114,17 +114,11 @@ tictoc::toc()
 
 model_predicted_data <-
   model_predicted_data_raw %>%
-  mutate(
-    pnorm_50 = pcauchy(predicted, location = pred_10000_mean_roll_50, scale = pred_10000_sd_roll_50),
-    pnorm_50_roll_50 = slider::slide_dbl(.x  = pnorm_50, .f = ~ mean(.x, na.rm = T), .before = 50),
-
-    pnorm_50_port = pcauchy(predicted_portfolio, location = pred_portfolio_10000_mean_roll_50, scale = pred_portfolio_10000_sd_roll_50),
-    pnorm_50_roll_50_port = slider::slide_dbl(.x  = pnorm_50_port, .f = ~ mean(.x, na.rm = T), .before = 50),
-
-    pnorm_1001_port_roll_100 =
-      slider::slide_dbl(.x  = pnorm_1001_port, .f = ~ mean(.x, na.rm = T), .before = 100),
-
-  )
+  dplyr::select(Date, Asset,predicted_portfolio,
+                predicted,
+                contains('pnorm'),
+                # contains("pred"),
+                Final_Return)
 
 
 # Trade Statement ---------------------------------------------------------
@@ -132,55 +126,6 @@ names(model_predicted_data)
 col_to_test <- "predicted_portfolio"
 col_to_test_mean <- "pred_portfolio_10000_mean_roll_2000"
 col_to_test_sd <- "pred_portfolio_10000_sd_roll_2000"
-
-trade_statment <-
-  "
-  # stop:10 prof:15 end_point_loss = -5  end_point_profit = 7.5
-  # (pnorm_50_port > 0.85 & Asset == 'AUD_USD')|
-  # (pnorm_50_roll_50_port > 0.75 & Asset == 'NZD_USD')|
-  # (pnorm_50_roll_50_port > 0.63 & Asset == 'AUD_USD')|
-  # (pnorm_50_roll_50_port > 0.65 & Asset == 'AUD_CAD')|
-  # (pnorm_100_port > 0.7 & Asset == 'AUD_NZD')|
-  # (pnorm_100_port > 0.77 & Asset == 'AUD_CAD')|
-  # (pnorm_100_roll_100_port > 0.67 & Asset == 'AUD_USD')|
-  # (pnorm_100_roll_100_port > 0.75 & Asset == 'NZD_USD')|
-  # (pnorm_250 > 0.61 & Asset == 'AUD_NZD')|
-  # (pnorm_250_port > 0.775 & pnorm_250_port < 1 & Asset == 'AUD_USD')|
-  # (pnorm_1001_port > 0.7 & pnorm_1001_port < 1 & Asset == 'AUD_USD')|
-  # (pnorm_1001_port > 0.725 & pnorm_1001_port < 1 & Asset == 'NZD_USD')|
-  # (pnorm_1500_port > 0.72 & pnorm_1500_port < 1 & Asset == 'AUD_CAD')|
-  # (pnorm_1001_port_roll_100 > 0.75 & pnorm_1001_port_roll_100 < 1 & Asset == 'AUD_CAD')|
-  #
-
-  # (pnorm_50_port > 0.86)|
-  # (pnorm_50_roll_50_port > 0.775)|
-  # (pnorm_100_port > 0.875)|
-  # (pnorm_100_roll_100_port > 0.68 & pnorm_100_roll_100_port < 0.775)|
-  # (pnorm_250_port > 0.8 & pnorm_250_port < 1)|
-  # (pnorm_1001_port_roll_100 > 0.77 & pnorm_1001_port_roll_100 < 1)|
-  # (pnorm_50_roll_50_port > 0.75 & Asset == 'NZD_USD')|
-  # (pnorm_50_roll_50_port > 0.63 & Asset == 'AUD_USD')|
-  # (pnorm_100_port > 0.7 & Asset == 'AUD_NZD')|
-  # (pnorm_100_roll_100_port > 0.67 & Asset == 'AUD_USD')|
-  # (pnorm_100_roll_100_port > 0.75 & Asset == 'NZD_USD')|
-  # (pnorm_250 > 0.61 & Asset == 'AUD_NZD')|
-
-
-  (rolling_error_var_pnorm > 0.99 & Asset == 'AUD_USD')|
-  (rolling_error_var_pnorm > 0.965 & Asset == 'AUD_CAD')|
-  (rolling_error_var_pnorm > 0.99 & Asset == 'AUD_CHF')|
-  (pnorm_50_port > 0.85 & Asset == 'AUD_USD')|
-  (pnorm_100_roll_100_port > 0.75 & Asset == 'NZD_USD')|
-  (pnorm_1001_port > 0.7 & pnorm_1001_port < 1 & Asset == 'AUD_USD')|
-  (pnorm_250 > 0.61 & Asset == 'AUD_NZD')|
-  (pnorm_50_roll_50_port > 0.63 & Asset == 'AUD_USD')|
-  (pnorm_50_roll_50_port > 0.775)|
-  (pnorm_100_port > 0.875)|
-  (pnorm_error_75_vs_50_rate_50 > 0.925 & pnorm_error_75_vs_50_rate_50 < 0.99 & Asset == 'AUD_NZD')|
-  (pnorm_error_200_rate_100 > 0.99 & pnorm_error_200_rate_100 <= 1 & Asset == 'AUD_CAD')
-
-
-"
 
 trade_statment <-
   "
@@ -202,6 +147,25 @@ trade_statment <-
   (pnorm_50_roll_50 > 0.67 & Asset == 'AUD_NZD')|
   (pnorm_error_100_rate_50 > 0.99 & Asset == 'AUD_CHF')
 "
+
+#New Better Statement
+statement_collector <- c()
+best_probs_for_statement <-
+  best_probs %>%
+  arrange(desc(worst_downturn))
+
+writeLines(trade_statment, "output.txt")
+
+for (i in 1:22) {
+
+  statement_collector[i] <-
+    glue::glue("({best_probs_for_statement$col_to_test[i]} > {best_probs_for_statement$threshold[i]} & Asset == '{best_probs_for_statement$Asset[i]}')")
+
+}
+
+trade_statment <-
+  statement_collector %>%
+  paste(collapse = "|\n")
 
 analyse_performance <-
   model_predicted_data %>%
@@ -887,3 +851,21 @@ best_returns <-
   group_by(Asset) %>%
   slice_max(Final_Return, n = 3)
 
+best_probs <-
+  all_sim_data %>%
+  mutate(
+    Worst_Ratio = abs(Final_Return/worst_downturn)
+  ) %>%
+  filter(threshold >= 0.55, Total_Trades >= 1000,
+         Final_Return > 500, Worst_Ratio > 1.5,
+         worst_downturn > -1000) %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(worst_downturn) %>%
+  ungroup() %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(TRUE_pos_rate) %>%
+  ungroup() %>%
+  group_by(Asset) %>%
+  slice_max(worst_downturn, n = 10) %>%
+  group_by(Asset) %>%
+  slice_max(TRUE_pos_rate, n = 8)

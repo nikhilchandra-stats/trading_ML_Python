@@ -1026,6 +1026,16 @@ get_Open_positions <- function(save_csv = FALSE,
 
   # returned_value$trades <-  returned_value$trades
 
+  if(class(returned_value$trades) == 'list') {
+    return(
+      tibble(id = "XXXXXXX", Asset = 'XXXXXX', openTime = now())
+    )
+  }
+
+  if(class(returned_value$trades) != "data.frame") {
+    return(tibble(id = "XXXXXXX", Asset = 'XXXXXX', openTime = now()))
+  }
+
   complete_frame <- returned_value$trades  %>%
     select(-takeProfitOrder,-stopLossOrder) %>%
     mutate(
