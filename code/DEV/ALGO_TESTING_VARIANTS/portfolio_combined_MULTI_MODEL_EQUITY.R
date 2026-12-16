@@ -72,73 +72,86 @@ assets_to_port =
     "AU200_AUD"
   ) %>% unique()
 
-tictoc::tic()
-model_predicted_data_raw <-
-  portfolio_multimodel_New_algo_variant(
-    assets_to_port =
-      c(
-        "JP225_USD",
-        "HK33_HKD",
-        "AU200_AUD"
-      ) %>% unique(),
-    stop_factor_var = 5,
-    currency_conversion = currency_conversion,
-    asset_infor = asset_infor,
-    db_location = db_location,
-    start_date = "2023-11-01",
-    profit_factor_var = 50,
-    risk_dollar_value_var = 5,
-    end_period = 132,
-    trade_direction = "Long",
-    end_point_loss = -5,
-    end_point_profit = 50,
-    regression_length = 25000,
-    direct_return_cols = 24,
-    lag_value_error = 132 + 1,
-    low_to_price_lengths = c(400),
-    cor_period = c(50),
-    dependant_var = "Final_Return",
-    save_location = "C:/Users/nikhi/Documents/trade_data/Day_Trader_Non_V3_Random_Models/",
-    file_name_base_line = "ASIAN_EQUITY_MULTI_MODEL_",
-    training_date = "2022-02-01",
-    testing_date = "2023-11-01",
-    xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,100,120) %>% unique(),
-    xtnd_ss_cols_BR_periods = c(100,150,200,250,300,350,400,450, 50, 25, 500) %>% unique(),
-    lag_dependant = 132 + 1,
-    auto_cor_cols = 40,
-    cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16) %>% unique(),
-    periods_to_use_deviation = c(1,10,20,30,40,50,100) %>% unique(),
-    mean_periods_deviation = c(50, 100,150,200) %>% unique(),
-    estimate_trades = FALSE,
-    trade_statement = NULL,
-    reg_iterations = 250
-  )
-tictoc::toc()
 
-model_predicted_data <- model_predicted_data_raw
+model_predicted_data_raw <- list()
+testing_dates <-
+  tibble(
+    starting_point = c(as_date("2021-02-01"), as_date("2022-02-01"), as_date("2023-02-01"), as_date("2024-02-01"),
+                       as_date("2025-02-01"), as_date("2025-11-15")),
+    ending_point = starting_point + months(12)
+  )
+
+
+for (i in 1:dim(testing_dates)[1] ) {
+  tictoc::tic()
+  model_predicted_data_raw[[i]] <-
+    portfolio_multimodel_New_algo_variant(
+      assets_to_port =
+        c(
+          "JP225_USD",
+          "HK33_HKD",
+          "AU200_AUD"
+        ) %>% unique(),
+      stop_factor_var = 5,
+      currency_conversion = currency_conversion,
+      asset_infor = asset_infor,
+      db_location = db_location,
+      start_date = testing_dates$starting_point[i],
+      profit_factor_var = 50,
+      risk_dollar_value_var = 5,
+      end_period = 132,
+      trade_direction = "Long",
+      end_point_loss = -5,
+      end_point_profit = 50,
+      regression_length = 25000,
+      direct_return_cols = 24,
+      lag_value_error = 132 + 1,
+      low_to_price_lengths = c(400),
+      cor_period = c(50),
+      dependant_var = "Final_Return",
+      save_location = "C:/Users/nikhi/Documents/trade_data/Day_Trader_Non_V3_Random_Models/",
+      file_name_base_line = "ASIAN_EQUITY_MULTI_MODEL_",
+      training_date = "2021-02-01",
+      testing_date = testing_dates$starting_point[i],
+      xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,100,120) %>% unique(),
+      xtnd_ss_cols_BR_periods = c(100,150,200,250,300,350,400,450, 50, 25, 500) %>% unique(),
+      lag_dependant = 132 + 1,
+      auto_cor_cols = 40,
+      cor_skip_periods = c(1,2,4,5,6,8,10,12,14,16) %>% unique(),
+      periods_to_use_deviation = c(1,10,20,30,40,50,100) %>% unique(),
+      mean_periods_deviation = c(50, 100,150,200) %>% unique(),
+      estimate_trades = FALSE,
+      trade_statement = NULL,
+      reg_iterations = 250,
+      end_date = testing_dates$ending_point[i]
+    )
+  tictoc::toc()
+}
+
+
+
+model_predicted_data <- model_predicted_data_raw %>% map_dfr(bind_rows)
 
 col_to_test <- "pred_10000_mean_roll_500"
 col_to_test_mean <- "pred_10000_mean_roll_2000"
 col_to_test_sd <- "pred_10000_sd_roll_2000"
 
 names(model_predicted_data_raw)
-trade_statment <-
-  "
-  (pnorm_250_perc10 >= 0.81 & Asset == 'AU200_AUD')|
-  (pnorm_250_port_roll_250_perc10 >= 0.77 & Asset == 'AU200_AUD')|
 
-  (rolling_error_var_pnorm_20_20 >= 0.93 & Asset == 'HK33_HKD')|
-  (pnorm_error_5_rate_100 >= 0.99 & Asset == 'HK33_HKD')|
-  (pnorm_error_20_rate_100 >= 0.99 & Asset == 'HK33_HKD')|
+create_statement <- c()
+best_probs_to_test <-
+  best_returns %>%
+  group_by(Asset) %>%
+  slice_max(worst_downturn, n = 3) %>%
+  ungroup() %>%
+  arrange(desc(worst_downturn), .by_group = TRUE) %>%
+  ungroup()
 
-  (rolling_error_var_pnorm_100_100 >= 0.99 & Asset == 'JP225_USD')|
-  (pnorm_250_perc10 >= 0.83 & Asset == 'JP225_USD')
+for (i in 1:6) {
+  create_statement[i] <- glue::glue("({best_probs_to_test$col_to_test[i]} > {best_probs_to_test$threshold[i]} & Asset == '{best_probs_to_test$Asset[i]}')")
+}
 
-  # (pnorm_1000_port_roll_1000 > 0.63)
-  # (pnorm_250_port_roll_250 > 0.85)
-  # (pnorm_250_port_roll_250_perc10 > 0.85)
-  # (pnorm_250_port > 0.99)
-"
+trade_statment <- create_statement %>% paste(collapse = "|")
 
 analyse_performance <-
   model_predicted_data %>%
@@ -822,9 +835,38 @@ all_sim_data <-
 
 best_returns <-
   all_sim_data %>%
-  filter(threshold >= 0.55) %>%
+  mutate(
+    Worst_Ratio = abs(Final_Return/worst_downturn)
+  ) %>%
+  filter(threshold >= 0.5,
+         Total_Trades >= 1000,
+         Final_Return > 500,
+         Worst_Ratio >= 2,
+         worst_downturn > -2000) %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(Final_Return) %>%
+  ungroup() %>%
   group_by(col_to_test, Asset) %>%
   slice_max(Final_Return) %>%
   ungroup() %>%
   group_by(Asset) %>%
-  slice_max(Final_Return, n = 3)
+  slice_max(TRUE_pos_rate, n = 3)
+
+best_probs <-
+  all_sim_data %>%
+  mutate(
+    Worst_Ratio = abs(Final_Return/worst_downturn)
+  ) %>%
+  filter(threshold >= 0.55, Total_Trades >= 1000,
+         Final_Return > 500, Worst_Ratio > 1.5,
+         worst_downturn >= -2000) %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(worst_downturn) %>%
+  ungroup() %>%
+  group_by(col_to_test, Asset) %>%
+  slice_max(TRUE_pos_rate) %>%
+  ungroup() %>%
+  group_by(Asset) %>%
+  slice_max(worst_downturn, n = 6) %>%
+  group_by(Asset) %>%
+  slice_max(TRUE_pos_rate, n = 3)

@@ -197,15 +197,12 @@ assets_to_use_algo <- assets_to_algo
 
 trade_statement_Asian_Equities <-
   "
-  (pnorm_250_perc10 >= 0.81 & Asset == 'AU200_AUD')|
-  (pnorm_250_port_roll_250_perc10 >= 0.77 & Asset == 'AU200_AUD')|
-
-  (rolling_error_var_pnorm_20_20 >= 0.93 & Asset == 'HK33_HKD')|
-  (pnorm_error_5_rate_100 >= 0.99 & Asset == 'HK33_HKD')|
-  (pnorm_error_20_rate_100 >= 0.99 & Asset == 'HK33_HKD')|
-
-  (rolling_error_var_pnorm_100_100 >= 0.99 & Asset == 'JP225_USD')|
-  (pnorm_250_perc10 >= 0.83 & Asset == 'JP225_USD')
+  (pnorm_error_20_rate_500 > 0.99 & Asset == 'JP225_USD')|
+  (pnorm_250_perc25 > 0.81 & Asset == 'AU200_AUD')|
+  (pnorm_250_roll_250 > 0.75 & Asset == 'AU200_AUD')|
+  (rolling_error_var_pnorm_20_20 > 0.99 & Asset == 'JP225_USD')|
+  (pnorm_error_20_rate_500 > 0.95 & Asset == 'HK33_HKD')|
+  (pnorm_error_20_rate_100 > 0.93 & Asset == 'AU200_AUD')
 "
 
 trade_statement_GLOBAL_EQUITIES <-
@@ -238,7 +235,7 @@ while (current_time < end_time) {
      current_minute < 5 &
      trades_opened == 0 &
      run_trades == TRUE &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-11-16 09:00:00", tz = "Australia/Canberra")
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 09:00:00", tz = "Australia/Canberra")
      # ( (current_hour) == 0)
   ) {
 
@@ -329,7 +326,7 @@ while (current_time < end_time) {
             currency_conversion = currency_conversion,
             asset_infor = asset_infor,
             db_location = db_location,
-            start_date = "2023-11-01",
+            start_date = as.character(today() - months(12)),
             profit_factor_var = 50,
             risk_dollar_value_var = 5,
             end_period = 132,
@@ -345,7 +342,7 @@ while (current_time < end_time) {
             save_location = "C:/Users/nikhi/Documents/trade_data/Day_Trader_Non_V3_Random_Models/",
             file_name_base_line = "ASIAN_EQUITY_MULTI_MODEL_",
             training_date = "2022-02-01",
-            testing_date = "2023-11-01",
+            testing_date = as.character(today() - months(12)),
             xtnd_ss_cols_PR_cols = c(1,5,10,20,30,40,50,60,70,80,100,120) %>% unique(),
             xtnd_ss_cols_BR_periods = c(100,150,200,250,300,350,400,450, 50, 25, 500) %>% unique(),
             lag_dependant = 132 + 1,
@@ -354,6 +351,7 @@ while (current_time < end_time) {
             periods_to_use_deviation = c(1,10,20,30,40,50,100) %>% unique(),
             mean_periods_deviation = c(50, 100,150,200) %>% unique(),
             reg_iterations = 250,
+            end_date = NULL,
 
             estimate_trades = TRUE,
             trade_statement = trade_statement_Asian_Equities,
@@ -588,13 +586,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-11-16 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-12-07 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-11-16 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 
@@ -698,22 +696,22 @@ while (current_time < end_time) {
         ) %>%
         mutate(time_in_process = as.numeric(time_in_process),
                unrealizedPL = as.numeric(unrealizedPL),
-               trueUnrealizedPL = as.numeric(trueUnrealizedPL),
+               unrealizedPL = as.numeric(unrealizedPL),
                end_point_profit = as.numeric(end_point_profit),
                end_point_loss = as.numeric(end_point_loss) ) %>%
         mutate(
           flagged_for_close =
-            (time_in_process >= periods_ahead) | (trueUnrealizedPL >= end_point_profit) |
-            (trueUnrealizedPL <= end_point_loss),
-          how_far_from_profit = ( abs(trueUnrealizedPL) - abs(end_point_profit) ),
-          how_far_from_loss = ( abs(trueUnrealizedPL) - abs(end_point_loss) )
+            (time_in_process >= periods_ahead) | (unrealizedPL >= end_point_profit) |
+            (unrealizedPL <= end_point_loss),
+          how_far_from_profit = ( abs(unrealizedPL) - abs(end_point_profit) ),
+          how_far_from_loss = ( abs(unrealizedPL) - abs(end_point_loss) )
         )
 
       positions_tagged_as_part_of_algo <-
         positions_tagged_as_part_of_algo_raw %>%
         filter(
-          (time_in_process >= periods_ahead) | (trueUnrealizedPL >= end_point_profit) |
-            (trueUnrealizedPL <= end_point_loss) | flagged_for_close == TRUE
+          (time_in_process >= periods_ahead) | (unrealizedPL >= end_point_profit) |
+            (unrealizedPL <= end_point_loss) | flagged_for_close == TRUE
         )
 
 

@@ -142,24 +142,25 @@ col_to_test_mean <- "pred_10000_mean_roll_2000"
 col_to_test_sd <- "pred_10000_sd_roll_2000"
 
 names(model_predicted_data_raw)
-trade_statment <-
-  "
-  (pnorm_error_5_rate_500 >= 0.93 & Asset == 'XAG_CAD')|
-  (pnorm_error_5_rate_500 >= 0.91 & Asset == 'XAG_USD')|
-  (pnorm_error_20_rate_500 >= 0.93 & Asset == 'XAG_USD')|
-  (pnorm_error_5_rate_500 >= 0.95 & Asset == 'XAG_EUR')|
-  (pnorm_error_20_rate_500 >= 0.91 & Asset == 'XAG_EUR')|
-  (pnorm_error_100_rate_100 >= 0.99 & Asset == 'XAG_USD')|
-  (pnorm_error_20_rate_500 >= 0.95 & Asset == 'XAG_GBP')|
-  (pnorm_error_5_rate_500 >= 0.93 & Asset == 'XAG_GBP')|
-  (rolling_error_var_pnorm_500_100 >= 0.99 & Asset == 'XAG_GBP')|
-  (pnorm_error_20_rate_100 >= 0.99 & Asset == 'XAG_EUR')|
-  (pnorm_error_5_vs_100rate_100 >= 0.99 & Asset == 'XAG_CAD')
-"
+
+create_statement <- c()
+best_probs_to_test <-
+  best_returns %>%
+  group_by(Asset) %>%
+  slice_max(worst_downturn, n = 2) %>%
+  ungroup() %>%
+  arrange(desc(worst_downturn), .by_group = TRUE) %>%
+  ungroup()
+
+for (i in 1:5) {
+  create_statement[i] <- glue::glue("({best_probs_to_test$col_to_test[i]} > {best_probs_to_test$threshold[i]} & Asset == '{best_probs_to_test$Asset[i]}')")
+}
+
+trade_statment <- create_statement %>% paste(collapse = "|")
 
 analyse_performance <-
   model_predicted_data %>%
-  filter(Date >= '2026-02-01'|Date <= '2024-12-01') %>%
+  filter(Date >= '2026-05-01'|Date <= '2024-01-01') %>%
   # filter(Asset == "WTICO_USD") %>%
   mutate(
     trade_col = eval(parse(text = trade_statment))
@@ -840,9 +841,16 @@ all_sim_data <-
 
 best_returns <-
   all_sim_data %>%
-  filter(threshold >= 0.55, Total_Trades >= 1000, Final_Return > 500) %>%
+  mutate(
+    Worst_Ratio = abs(Final_Return/worst_downturn)
+  ) %>%
+  filter(threshold >= 0.65,
+         Total_Trades >= 1000,
+         Final_Return > 500,
+         Worst_Ratio >= 2,
+         worst_downturn > -2000) %>%
   group_by(col_to_test, Asset) %>%
-  slice_max(TRUE_pos_rate) %>%
+  slice_max(Final_Return) %>%
   ungroup() %>%
   group_by(col_to_test, Asset) %>%
   slice_max(Final_Return) %>%

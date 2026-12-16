@@ -133,35 +133,28 @@ for (i in 1:dim(testing_dates)[1] ) {
 
 
 model_predicted_data <-
-  model_predicted_data_raw
+  model_predicted_data_raw %>%
+  map_dfr(bind_rows)
 
 col_to_test <- "pred_10000_mean_roll_500"
 col_to_test_mean <- "pred_10000_mean_roll_2000"
 col_to_test_sd <- "pred_10000_sd_roll_2000"
 
 names(model_predicted_data_raw)
-trade_statment <-
-  "
-  (pnorm_250_roll_250_perc10 > 0.56 & pnorm_250_roll_250_perc10 < 1000 & Asset == 'GBP_AUD')|
-  (pred_10000_mean_roll_250_port > 4 & pred_10000_mean_roll_250_port < 1000 & Asset == 'GBP_USD')|
-  (pnorm_1000_roll_1000_perc25 > 0.57 & pnorm_1000_roll_1000_perc25 < 1000 & Asset == 'GBP_NZD')
 
-"
+create_statement <- c()
+best_probs_to_test <-
+  best_probs %>%
+  group_by(Asset) %>%
+  slice_max(worst_downturn, n = 2) %>%
+  ungroup() %>%
+  arrange(desc(worst_downturn))
+for (i in 1:6) {
+  create_statement[i] <- glue::glue("({best_probs_to_test$col_to_test[i]} > {best_probs_to_test$threshold[i]} & Asset == '{best_probs_to_test$Asset[i]}')")
+}
 
-trade_statment <-
-  "
+trade_statment <- create_statement %>% paste(collapse = "|")
 
-  (pnorm_250_roll_250_perc25 > 0.77 & Asset == 'GBP_NZD')|
-  (pnorm_250_port_roll_250 > 0.79 & Asset == 'GBP_USD')|
-  (pnorm_1000_port_roll_1000 > 0.83 & Asset == 'GBP_USD')|
-  (pnorm_250_roll_250 > 0.75 & Asset == 'GBP_AUD')|
-  (pnorm_1000 > 0.83 & Asset == 'GBP_NZD')|
-  (pnorm_250_port_roll_250 > 0.79 & Asset == 'GBP_AUD')|
-  (pnorm_error_200_rate_100 > 0.99 & Asset == 'GBP_NZD')|
-  (rolling_error_var_pnorm > 0.99 & Asset == 'GBP_USD')|
-  (pnorm_100_roll_100 > 0.77 & Asset == 'GBP_AUD')
-
-"
 
 analyse_performance <-
   model_predicted_data %>%

@@ -4115,11 +4115,11 @@ additional_error_rate_calc <-
           "
     error_rate_mean_{.x} =
       case_when(
-        lag(Final_Return, {.x}+ 132) == 0 | is.na(lag(Final_Return, {.x} + 132 )) ~ 0,
-        lag({predicted_col_name}, {.x}+ 132) > 0 & lag(Final_Return, {.x}+ 132) > 0  ~ 1,
-        lag({predicted_col_name}, {.x}+ 132) < 0 & lag(Final_Return, {.x}+ 132) < 0  ~ 1,
-        lag({predicted_col_name}, {.x}+ 132) > 0 & lag(Final_Return, {.x}+ 132) < 0 ~ -1,
-        lag({predicted_col_name}, {.x}+ 132) < 0 & lag(Final_Return, {.x}+ 132) > 0 ~ -1
+        lag(Final_Return, {.x}+ 133) == 0 | is.na(lag(Final_Return, {.x} + 133 )) ~ 0,
+        lag({predicted_col_name}, {.x}+ 133) > 0 & lag(Final_Return, {.x}+ 133) > 0  ~ 1,
+        lag({predicted_col_name}, {.x}+ 133) < 0 & lag(Final_Return, {.x}+ 133) < 0  ~ 1,
+        lag({predicted_col_name}, {.x}+ 133) > 0 & lag(Final_Return, {.x}+ 133) < 0 ~ -1,
+        lag({predicted_col_name}, {.x}+ 133) < 0 & lag(Final_Return, {.x}+ 133) > 0 ~ -1
       )"
         )
       ) %>%
