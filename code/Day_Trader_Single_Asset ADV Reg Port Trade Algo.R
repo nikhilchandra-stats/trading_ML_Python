@@ -269,7 +269,7 @@ trade_statement_Equities <-
 "
 
 safely_upload_to_db <- safely(update_local_db_file, otherwise = "error")
-run_trades = TRUE
+run_trades = FALSE
 rm(start_date)
 
 while (current_time < end_time) {
@@ -284,7 +284,7 @@ while (current_time < end_time) {
      current_minute < 5 &
      trades_opened == 0 &
      run_trades == TRUE &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 09:00:00", tz = "Australia/Canberra")
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-14 09:00:00", tz = "Australia/Canberra")
      # ( (current_hour) == 0)
   ) {
 
@@ -688,13 +688,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-12-07 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-12-14 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-14 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 
