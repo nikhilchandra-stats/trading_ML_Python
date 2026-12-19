@@ -978,7 +978,7 @@ get_intra_day_asset_data <- function(
 #'
 #' @examples
 get_Open_positions <- function(save_csv = FALSE,
-                                 account_var = 1){
+                               account_var = 1){
 
   headers = c(
     `Content-Type` = 'application/json',
@@ -992,6 +992,16 @@ get_Open_positions <- function(save_csv = FALSE,
   returned_value <- jsonlite::fromJSON( jsonlite::prettify(res))
 
   # returned_value$trades <-  returned_value$trades
+
+  if(class(returned_value$trades) == 'list') {
+    return(
+      tibble(id = "XXXXXXX", Asset = 'XXXXXX', openTime = now())
+    )
+  }
+
+  if(class(returned_value$trades) != "data.frame") {
+    return(tibble(id = "XXXXXXX", Asset = 'XXXXXX', openTime = now()))
+  }
 
   complete_frame <- returned_value$trades  %>%
     select(-takeProfitOrder,-stopLossOrder) %>%

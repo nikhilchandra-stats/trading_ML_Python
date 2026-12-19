@@ -128,17 +128,28 @@ Indices_Metals_Bonds[[2]] <-
 
 periods_wanted_vec = c(100,100,100)
 risk_dollar_value_vec = c(5,5,5)
+sim_id_vec = round(runif(n = 1, min = 0, max = 1000), 0) %>% unique() %>% as.character()
 return_structure_db <- "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db"
-overwrite_db = TRUE
+overwrite_db = FALSE
 
-for (i in 1:50) {
+for (i in 1:200) {
 
-  volatility_factor_stop_vec = c(round(runif(1,2,10)),round(runif(1,2,10)),round(runif(1,2,10)))
+  volatility_factor_stop_vec = c(round(runif(1,1,15)),round(runif(1,2,15)),round(runif(1,1,15)))
   volatility_factor_profit_vec = volatility_factor_stop_vec*(runif(1,1,5))
   profit_multiple_vec = c(1,1,1)
-  running_volatility_period_max_vec = c(round(runif(1,20,200)),round(runif(1,20,200)),round(runif(1,20,200)))
-  running_volatility_period_mean_vec = c(round(runif(1,50,400)),round(runif(1,50,400)),round(runif(1,50,400)))
+  running_volatility_period_max_vec = c(round(runif(1,20,500)),round(runif(1,20,500)),round(runif(1,20,500)))
+  running_volatility_period_mean_vec = c(round(runif(1,50,1000)),round(runif(1,50,1000)),round(runif(1,50,1000)))
 
+  random_Letters <-
+    c('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'Q', 'R', 'S') %>%
+    sample(5) %>%
+    paste(collapse = "")
+
+  random_numbers <-
+    seq(1,9999) %>%
+    as.character() %>%
+    sample(5) %>%
+    paste(collapse = "")
 
   temporary_data <-
     get_3Group_Return_Structure(
@@ -159,204 +170,25 @@ for (i in 1:50) {
 
   db_con <- connect_db(return_structure_db)
   if(i == 1 & overwrite_db == TRUE) {
-    write_table_sql_lite(.data = temporary_data$all_returns_summary %>% mutate(sim_id = runif(n = 1, min = 0, max = 100000) ),
+    write_table_sql_lite(.data = temporary_data$all_returns_summary %>%
+                           mutate(sim_id =
+                                    as.character( glue::glue("{random_Letters}_{random_numbers}") )
+                                  ),
                          table_name = "Asset_Return_Structure_Sim",
                          conn = db_con,
                          overwrite_true = TRUE)
   } else {
-    append_table_sql_lite(.data = temporary_data$all_returns_summary %>% mutate(sim_id = runif(n = 1, min = 0, max = 100000) ),
+    append_table_sql_lite(.data = temporary_data$all_returns_summary %>%
+                            mutate(sim_id =
+                                     as.character( glue::glue("{random_Letters}_{random_numbers}") )
+                                   ),
                          table_name = "Asset_Return_Structure_Sim",
                          conn = db_con)
   }
 
+  DBI::dbDisconnect(db_con)
+  rm(db_con)
+
 }
 
-
-
-get_3Group_Return_Structure <-
-  function(
-    Indices_Metals_Bonds = Indices_Metals_Bonds,
-    asset_group_1 = asset_group_1,
-    asset_group_2 = asset_group_2,
-    asset_group_3,
-    periods_wanted_vec = c(100,100,100),
-    risk_dollar_value_vec = c(5,5,5),
-    volatility_factor_stop_vec = c(2,2,2),
-    volatility_factor_profit_vec = c(4,4,4),
-    profit_multiple_vec = c(2,2,2),
-    running_volatility_period_max_vec = c(100,100,100),
-    running_volatility_period_mean_vec = c(100,100,100),
-    currency_conversion = currency_conversion,
-    asset_infor = asset_infor
-    ) {
-
-    simulation_structure <-
-      tibble(
-        asset_groups =
-          c(
-            asset_group_1 %>% paste(collapse = ","),
-            asset_group_2 %>% paste(collapse = ","),
-            asset_group_3 %>% paste(collapse = ",")
-          ),
-        periods_wanted = periods_wanted_vec,
-        risk_dollar_value = risk_dollar_value_vec,
-        volatility_factor_stop = volatility_factor_stop_vec,
-        volatility_factor_profit = volatility_factor_profit_vec,
-        profit_multiple = profit_multiple_vec,
-        running_volatility_period_max = running_volatility_period_max_vec,
-        running_volatility_period_mean = running_volatility_period_mean_vec
-      )
-
-    Returns_Group_1 <-
-      get_dynamic_stop_prof_returns(
-        Ask_Data = Indices_Metals_Bonds[[1]] %>% filter( str_detect(as.character(simulation_structure$asset_groups[1]), Asset ) == TRUE ),
-        Bid_Data = Indices_Metals_Bonds[[2]] %>% filter( str_detect(as.character(simulation_structure$asset_groups[1]), Asset ) == TRUE ),
-        periods_wanted = simulation_structure$periods_wanted[1],
-        trade_direction = "Long",
-        currency_conversion =currency_conversion,
-        asset_infor = asset_infor,
-        slippage_percent = 0,
-        risk_dollar_value = simulation_structure$risk_dollar_value[1],
-        volatility_factor_stop = simulation_structure$volatility_factor_stop[1],
-        volatility_factor_profit = simulation_structure$volatility_factor_profit[1],
-        profit_multiple = simulation_structure$profit_multiple[1],
-        running_volatility_period_max = simulation_structure$running_volatility_period_max[1],
-        running_volatility_period_mean = simulation_structure$running_volatility_period_mean[1]
-      )
-
-    Returns_Group_1_summary <-
-      Returns_Group_1 %>%
-      group_by(
-        Date,
-        volatility_factor_stop,
-        volatility_factor_profit,
-        profit_multiple,
-        running_volatility_period_max ,
-        running_volatility_period_mean
-      ) %>%
-      summarise(
-        across(contains("period_return_"),
-               .fns = ~ sum(., na.rm = T))
-      )
-
-    Returns_Group_2 <-
-      get_dynamic_stop_prof_returns(
-        Ask_Data = Indices_Metals_Bonds[[1]] %>% filter( str_detect(as.character(simulation_structure$asset_groups[2]), Asset ) == TRUE ),
-        Bid_Data = Indices_Metals_Bonds[[2]] %>% filter( str_detect(as.character(simulation_structure$asset_groups[2]), Asset ) == TRUE ),
-        periods_wanted = simulation_structure$periods_wanted[2],
-        trade_direction = "Long",
-        currency_conversion =currency_conversion,
-        asset_infor = asset_infor,
-        slippage_percent = 0,
-        risk_dollar_value = simulation_structure$risk_dollar_value[2],
-        volatility_factor_stop = simulation_structure$volatility_factor_stop[2],
-        volatility_factor_profit = simulation_structure$volatility_factor_profit[2],
-        profit_multiple = simulation_structure$profit_multiple[2],
-        running_volatility_period_max = simulation_structure$running_volatility_period_max[2],
-        running_volatility_period_mean = simulation_structure$running_volatility_period_mean[2]
-      )
-
-    Returns_Group_2_summary <-
-      Returns_Group_2 %>%
-      group_by(
-        Date,
-        volatility_factor_stop,
-        volatility_factor_profit,
-        profit_multiple,
-        running_volatility_period_max ,
-        running_volatility_period_mean
-      ) %>%
-      summarise(
-        across(contains("period_return_"),
-               .fns = ~ sum(., na.rm = T))
-      )
-
-    Returns_Group_3 <-
-      get_dynamic_stop_prof_returns(
-        Ask_Data = Indices_Metals_Bonds[[1]] %>% filter( str_detect(as.character(simulation_structure$asset_groups[3]), Asset ) == TRUE ),
-        Bid_Data = Indices_Metals_Bonds[[2]] %>% filter( str_detect(as.character(simulation_structure$asset_groups[3]), Asset ) == TRUE ),
-        periods_wanted = simulation_structure$periods_wanted[3],
-        trade_direction = "Long",
-        currency_conversion =currency_conversion,
-        asset_infor = asset_infor,
-        slippage_percent = 0,
-        risk_dollar_value = simulation_structure$risk_dollar_value[3],
-        volatility_factor_stop = simulation_structure$volatility_factor_stop[3],
-        volatility_factor_profit = simulation_structure$volatility_factor_profit[3],
-        profit_multiple = simulation_structure$profit_multiple[3],
-        running_volatility_period_max = simulation_structure$running_volatility_period_max[3],
-        running_volatility_period_mean = simulation_structure$running_volatility_period_mean[3]
-      )
-
-    Returns_Group_3_summary <-
-      Returns_Group_3 %>%
-      group_by(
-        Date,
-        volatility_factor_stop,
-        volatility_factor_profit,
-        profit_multiple,
-        running_volatility_period_max ,
-        running_volatility_period_mean
-      ) %>%
-      summarise(
-        across(contains("period_return_"),
-               .fns = ~ sum(., na.rm = T))
-      )
-
-    all_returns_summary <-
-      Returns_Group_1_summary %>%
-      ungroup() %>%
-      mutate(
-        Group = as.character(simulation_structure$asset_groups[1])
-      ) %>%
-      bind_rows(Returns_Group_2_summary %>%
-                  ungroup() %>%
-                  mutate(
-                    Group = as.character(simulation_structure$asset_groups[2])
-                  )
-      )%>%
-      bind_rows(Returns_Group_3_summary %>%
-                  ungroup() %>%
-                  mutate(
-                    Group = as.character(simulation_structure$asset_groups[3])
-                  )
-      )
-
-    all_returns_summary_total <-
-      all_returns_summary %>%
-      ungroup() %>%
-      group_by(Date) %>%
-      summarise(
-        across(contains("period_return_"),
-               .fns = ~ sum(., na.rm = T))
-      )
-
-    all_returns_raw <-
-      Returns_Group_1 %>%
-      ungroup() %>%
-      mutate(
-        Group = as.character(simulation_structure$asset_groups[1])
-      ) %>%
-      bind_rows(Returns_Group_2 %>%
-                  ungroup() %>%
-                  mutate(
-                    Group = as.character(simulation_structure$asset_groups[2])
-                  )
-                )%>%
-      bind_rows(Returns_Group_3 %>%
-                  ungroup() %>%
-                  mutate(
-                    Group = as.character(simulation_structure$asset_groups[3])
-                  )
-      )
-
-    return(
-      list(
-        "all_returns_summary_total" = all_returns_summary_total,
-        "all_returns_summary" = all_returns_summary,
-        "all_returns_raw" = all_returns_raw
-      )
-    )
-
-  }
 
