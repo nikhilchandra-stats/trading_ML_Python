@@ -308,6 +308,9 @@ get_all_cor_data_combined <-
   }
 
 
+
+# 3 Asset Group Return Structure Functions --------------------------------
+
 get_3Group_Return_Structure <-
   function(
     Indices_Metals_Bonds = Indices_Metals_Bonds,
@@ -492,6 +495,496 @@ get_3Group_Return_Structure <-
         "all_returns_raw" = all_returns_raw
       )
     )
+
+  }
+
+
+#' get_3_Asset_Parameter_Groups
+#'
+#' @param return_structure_db
+#' @param Currency_Group_Assets
+#' @param Equity_Group_Assets
+#' @param Commod_Group_Assets
+#'
+#' @return
+#' @export
+#'
+#' @examples
+get_3_Asset_Parameter_Groups <-
+  function(
+    return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+    Currency_Group_Assets = "USD_CAD,USD_JPY,USD_MXN,USD_CHF",
+    Equity_Group_Assets = "JP225_USD,NAS100_USD,DE30_EUR",
+    Commod_Group_Assets = "XAU_USD,XAU_EUR"
+  ) {
+
+    db_con <- connect_db(return_structure_db)
+
+    parameter_groups <-
+      DBI::dbGetQuery(db_con,
+                      statement = "SELECT DISTINCT sim_id, volatility_factor_stop, volatility_factor_profit, running_volatility_period_max, running_volatility_period_mean, [Asset_Group]
+                              FROM Asset_Return_Structure_Sim") %>%
+      rename(
+        Group = Asset_Group
+      )
+
+    distinct_group_index <-
+      parameter_groups %>%
+      distinct(Group) %>%
+      mutate(
+        Asset_Group =
+          case_when(
+            Group == Currency_Group_Assets ~ "Currency_Group",
+            Group == Equity_Group_Assets ~ "Global_Equity_Group",
+            Group == Commod_Group_Assets ~ "Commod_Group"
+          )
+      )
+
+    parameter_groups_wide_vol_stop <-
+      parameter_groups %>%
+      left_join(distinct_group_index) %>%
+      dplyr::select(-Group) %>%
+      dplyr::select(sim_id, volatility_factor_stop, Asset_Group) %>%
+      mutate(
+        pivot_group = paste0("volatility_factor_stop_",Asset_Group )
+      ) %>%
+      dplyr::select(-Asset_Group) %>%
+      pivot_wider(names_from = pivot_group, values_from = volatility_factor_stop)
+
+    parameter_groups_wide_vol_profit <-
+      parameter_groups %>%
+      left_join(distinct_group_index) %>%
+      dplyr::select(-Group) %>%
+      dplyr::select(sim_id, volatility_factor_profit, Asset_Group) %>%
+      mutate(
+        pivot_group = paste0("volatility_factor_profit_",Asset_Group )
+      ) %>%
+      dplyr::select(-Asset_Group) %>%
+      pivot_wider(names_from = pivot_group, values_from = volatility_factor_profit)
+
+    parameter_groups_wide_run_vol_max <-
+      parameter_groups %>%
+      left_join(distinct_group_index) %>%
+      dplyr::select(-Group) %>%
+      dplyr::select(sim_id, running_volatility_period_max, Asset_Group) %>%
+      mutate(
+        pivot_group = paste0("running_volatility_period_max_",Asset_Group )
+      ) %>%
+      dplyr::select(-Asset_Group) %>%
+      pivot_wider(names_from = pivot_group, values_from = running_volatility_period_max)
+
+    parameter_groups_wide_run_vol_mean <-
+      parameter_groups %>%
+      left_join(distinct_group_index) %>%
+      dplyr::select(-Group) %>%
+      dplyr::select(sim_id, running_volatility_period_mean, Asset_Group) %>%
+      mutate(
+        pivot_group = paste0("running_volatility_period_mean_",Asset_Group )
+      ) %>%
+      dplyr::select(-Asset_Group) %>%
+      pivot_wider(names_from = pivot_group, values_from = running_volatility_period_mean)
+
+    parameter_groups_wide_all <-
+      parameter_groups_wide_vol_stop %>%
+      left_join(parameter_groups_wide_vol_profit) %>%
+      left_join(parameter_groups_wide_run_vol_max)%>%
+      left_join(parameter_groups_wide_run_vol_mean)
+
+    DBI::dbDisconnect(db_con)
+    rm(db_con, parameter_groups_wide_run_vol_mean,
+       parameter_groups_wide_run_vol_max, parameter_groups_wide_vol_profit,
+       distinct_group_index, parameter_groups)
+
+    return(parameter_groups_wide_all)
+
+  }
+
+
+Get_3_Asset_Summary_Simulations <-
+  function(
+    parameter_groups_wide_all = parameter_groups_wide_all,
+    return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+    return_col_of_interest = "period_return_100_Price",
+    num_of_sims = 2000,
+    sampled_sims = 25,
+    returns_sampled = 10000
+  ) {
+
+    for (i in 1:num_of_sims) {
+
+      tictoc::tic()
+
+      random_sims_to_choose <-
+        parameter_groups_wide_all %>%
+        pull(sim_id) %>%
+        sample(sampled_sims) %>%
+        unique() %>%
+        map(
+          ~ glue::glue("'{.x}'")
+        ) %>%
+        unlist() %>%
+        paste(collapse = ",")
+
+      query_x <-
+        glue::glue("SELECT * FROM Asset_Return_Structure_Sim WHERE [sim_id] IN ({random_sims_to_choose})") %>% as.character()
+
+      db_con <- connect_db(return_structure_db)
+
+      db_data <-
+        DBI::dbGetQuery(conn = db_con,
+                        query_x)
+
+      DBI::dbDisconnect(db_con)
+      rm(db_con)
+
+      gc()
+
+      db_data <-
+        db_data %>%
+        group_by(sim_id) %>%
+        slice_sample(n = returns_sampled) %>%
+        ungroup() %>%
+        dplyr::select(Date, sim_id, !!as.name(return_col_of_interest))
+
+      summary_data <-
+        db_data %>%
+        ungroup() %>%
+        group_by(Date, sim_id) %>%
+        summarise(
+          across(.cols = contains("period_return_"), .fns = ~ sum(., na.rm = T))
+        )
+
+      worst_down_turn_analysis <-
+        summary_data %>%
+        group_by(sim_id) %>%
+        arrange(Date, .by_group = TRUE) %>%
+        group_by(sim_id) %>%
+        mutate(
+          Final_Return_Cumulative = slider::slide_sum(!!as.name(return_col_of_interest), before = Inf, complete = FALSE, na_rm = TRUE)
+        ) %>%
+        group_by(sim_id) %>%
+        mutate(
+          X = Final_Return_Cumulative - lag(Final_Return_Cumulative, 50),
+          XX = Final_Return_Cumulative - lag(Final_Return_Cumulative, 100),
+          XX2 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 150),
+          XX3 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 200),
+          XX4 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 400),
+          XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
+          XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000),
+          XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250),
+          XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500),
+          XX9 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2750),
+          XX10 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3000),
+          XX11 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3250),
+          XX12 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3500),
+          XX13 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 25),
+          XX14 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3750),
+          XX15 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 250),
+          XX16 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 350),
+          XX17 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 450)
+        ) %>%
+        group_by(sim_id) %>%
+        summarise(
+          min0 = min(X, na.rm = T),
+          min1 = min(XX, na.rm = T),
+          min2 = min(XX2, na.rm = T),
+          min3 = min(XX3, na.rm = T),
+          min4 = min(XX4, na.rm = T),
+          min5 = min(XX5, na.rm = T),
+          min6 = min(XX6, na.rm = T),
+          min7 = min(XX7, na.rm = T),
+          min8 = min(XX8, na.rm = T),
+          min9 = min(XX9, na.rm = T),
+          min10 = min(XX10, na.rm = T),
+          min11 = min(XX11, na.rm = T),
+          min12 = min(XX12, na.rm = T),
+          min13 = min(XX13, na.rm = T),
+          min14 = min(XX14, na.rm = T),
+          min15 = min(XX15, na.rm = T),
+          min16 = min(XX16, na.rm = T),
+          min17 = min(XX17, na.rm = T)
+        )   %>%
+        ungroup() %>%
+        pivot_longer(cols = -c(sim_id), names_to = "min_var", values_to = "worst_downturn") %>%
+        group_by(sim_id) %>%
+        slice_min(worst_downturn) %>%
+        ungroup() %>%
+        dplyr::select(-min_var)
+
+      summary_data <-
+        summary_data %>%
+        left_join(parameter_groups_wide_all)
+
+      TEMP_LOOP <-
+        summary_data %>%
+        mutate(
+          win_or_loss = ifelse(!!as.name(return_col_of_interest) > 0, 1, 0),
+          win_or_loss_10 = ifelse(!!as.name(return_col_of_interest) > 10, 1, 0)
+        ) %>%
+        group_by(sim_id) %>%
+        summarise(
+          Returns_Total = sum(!!as.name(return_col_of_interest), na.rm = T),
+          win_or_loss = sum(win_or_loss, na.rm = T),
+          win_or_loss_10 = sum(win_or_loss_10),
+          total_trades = n_distinct(Date)
+        ) %>%
+        mutate(
+          win_or_loss_perc = win_or_loss/total_trades,
+          win_or_loss_10_perc = win_or_loss_10/total_trades
+        ) %>%
+        left_join(worst_down_turn_analysis)
+
+      db_con <- connect_db(return_structure_db)
+
+      append_table_sql_lite(conn = db_con,
+                            .data = TEMP_LOOP,
+                            table_name = "return_structure_db_Summary_Sims")
+
+      DBI::dbDisconnect(db_con)
+      rm(db_con, TEMP_LOOP)
+
+      tictoc::toc()
+
+    }
+
+  }
+
+
+Get_3_Asset_Summ_LM_Pred_with_Upld <-
+  function(
+    parameter_groups_wide_all = parameter_groups_wide_all,
+    return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+    start_prof_stop_index = 1,
+    end_prof_stop_index = 10,
+    start_RUNNING_VOL_MAX_index = 20,
+    end_RUNNING_VOL_MAX_index = 500,
+    RUNNING_VOL_MAX_SEQ_INCRE = 100,
+    upload_db_path = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_LM_PARAM_SIM.db",
+    upload_create_new_table = TRUE,
+    minimum_ratio_for_upload = 2.5,
+    minimum_return_for_upload = 6000
+  ) {
+
+
+    db_con <- connect_db(return_structure_db)
+
+    All_Sim_Data <-
+      DBI::dbGetQuery(conn = db_con, statement = "SELECT * FROM return_structure_db_Summary_Sims")
+
+    DBI::dbDisconnect(db_con)
+    rm(db_con)
+
+    All_Sim_Data_Analysis <-
+      All_Sim_Data %>%
+      group_by(sim_id) %>%
+      summarise(
+        sim_number = n(),
+        Returns_Total_mean = mean(Returns_Total),
+        Returns_Total_25 = quantile(Returns_Total, 0.25),
+        Returns_Total_75 = quantile(Returns_Total, 0.75),
+
+        win_or_loss_perc_mean = mean(win_or_loss_perc),
+        win_or_loss_perc_25 = quantile(win_or_loss_perc, 0.25),
+        win_or_loss_perc_75 = quantile(win_or_loss_perc, 0.75),
+
+        win_or_loss_10_perc_mean = mean(win_or_loss_10_perc),
+        win_or_loss_10_perc_25 = quantile(win_or_loss_10_perc, 0.25),
+        win_or_loss_10_perc_75 = quantile(win_or_loss_10_perc, 0.75),
+
+        worst_downturn_mean = mean(worst_downturn, na.rm = T),
+        worst_downturn_25 = quantile(worst_downturn, 0.25 ,na.rm = T)) %>%
+      mutate(
+        Ratio_Mean = abs(Returns_Total_mean/worst_downturn_mean),
+        Ratio_Mean_25 = abs(Returns_Total_mean/worst_downturn_25)
+      ) %>%
+      filter(
+        Ratio_Mean > minimum_ratio_for_upload
+      )
+
+    reg_data <-
+      All_Sim_Data %>%
+      left_join(parameter_groups_wide_all) %>%
+      mutate(
+        volatility_factor_stop_Global_Equity_Group_2 = volatility_factor_stop_Global_Equity_Group^2,
+        volatility_factor_profit_Global_Equity_Group_2 = volatility_factor_profit_Global_Equity_Group^2,
+        running_volatility_period_max_Global_Equity_Group_2 = running_volatility_period_max_Global_Equity_Group^2,
+        running_volatility_period_mean_Global_Equity_Group_2 = running_volatility_period_mean_Global_Equity_Group^2,
+
+        volatility_factor_stop_Currency_Group_2 = volatility_factor_stop_Currency_Group^2,
+        volatility_factor_profit_Currency_Group_2 = volatility_factor_profit_Currency_Group^2,
+        running_volatility_period_max_Currency_Group_2 = running_volatility_period_max_Currency_Group^2,
+        running_volatility_period_mean_Currency_Group_2 = running_volatility_period_mean_Currency_Group^2,
+
+        volatility_factor_stop_Commod_Group_2 = volatility_factor_stop_Commod_Group^2,
+        volatility_factor_profit_Commod_Group_2 = volatility_factor_profit_Commod_Group^2,
+        running_volatility_period_max_Commod_Group_2 = running_volatility_period_max_Commod_Group^2,
+        running_volatility_period_mean_Commod_Group_2 = running_volatility_period_mean_Commod_Group^2
+      )
+
+    reg_vars <-
+      names(reg_data) %>%
+      keep(~ str_detect(.x, "volatility_factor_stop|volatility_factor_profit|running_volatility_period_max|running_volatility_period_mean")) %>%
+      unlist() %>%
+      as.character() %>%
+      unique()
+
+    gc()
+
+    lm_form_returns <-
+      create_lm_formula(dependant = "Returns_Total", independant = reg_vars)
+
+    LM_model_returns <- lm(data = reg_data %>% filter(!!as.name("Returns_Total") != 0),
+                           formula = lm_form_returns)
+
+    summary(LM_model_returns)
+
+    lm_form_downturn <-
+      create_lm_formula(dependant = "worst_downturn", independant = reg_vars)
+
+    LM_model_downturn <- lm(data = reg_data %>% filter(!!as.name("worst_downturn") != 0),
+                            formula = lm_form_downturn)
+
+    summary(LM_model_downturn)
+
+
+    stop_prof_vars <-
+      reg_vars %>%
+      keep(~str_detect(.x, "profit|stop") & !str_detect(.x, "_2"))
+
+    max_variance_vars <-
+      reg_vars %>%
+      keep(~str_detect(.x, "running_volatility_") & !str_detect(.x, "_2"))
+
+
+    Data_to_Use_LM_On_STOP_PROF <-
+      seq(start_prof_stop_index, end_prof_stop_index, 1) %>%
+      map_dfr( ~
+                 tibble( !!as.name(stop_prof_vars[1]) := seq(start_prof_stop_index, end_prof_stop_index, 1)) %>%
+                 mutate(!!as.name(stop_prof_vars[2]) := .x)
+      )
+
+    for (i in 3:length(stop_prof_vars)) {
+
+
+      Data_to_Use_LM_On_STOP_PROF <-
+        seq(start_prof_stop_index, end_prof_stop_index, 1) %>%
+        map_dfr( ~
+                   Data_to_Use_LM_On_STOP_PROF %>%
+                   mutate(!!as.name(stop_prof_vars[i]) := .x)
+        )
+
+
+    }
+
+    Data_to_Use_LM_On_STOP_PROF <-
+      Data_to_Use_LM_On_STOP_PROF %>%
+      mutate(
+        volatility_factor_stop_Global_Equity_Group_2 = volatility_factor_stop_Global_Equity_Group^2,
+        volatility_factor_profit_Global_Equity_Group_2 = volatility_factor_profit_Global_Equity_Group^2,
+
+        volatility_factor_stop_Currency_Group_2 = volatility_factor_stop_Currency_Group^2,
+        volatility_factor_profit_Currency_Group_2 = volatility_factor_profit_Currency_Group^2,
+
+        volatility_factor_stop_Commod_Group_2 = volatility_factor_stop_Commod_Group^2,
+        volatility_factor_profit_Commod_Group_2 = volatility_factor_profit_Commod_Group^2
+      ) %>%
+      filter(
+        volatility_factor_stop_Global_Equity_Group <  volatility_factor_profit_Global_Equity_Group,
+        volatility_factor_stop_Currency_Group <  volatility_factor_profit_Currency_Group,
+        volatility_factor_stop_Commod_Group <  volatility_factor_profit_Commod_Group
+      )
+
+
+    Data_to_Use_LM_On_RUNNING_VOL_MAX <-
+      seq(start_RUNNING_VOL_MAX_index, end_RUNNING_VOL_MAX_index, RUNNING_VOL_MAX_SEQ_INCRE) %>%
+      map_dfr( ~
+                 tibble( !!as.name(max_variance_vars[1]) := seq(start_RUNNING_VOL_MAX_index, end_RUNNING_VOL_MAX_index, RUNNING_VOL_MAX_SEQ_INCRE)) %>%
+                 mutate(!!as.name(max_variance_vars[2]) := .x)
+      )
+
+    for (i in 3:length(max_variance_vars)) {
+
+      Data_to_Use_LM_On_RUNNING_VOL_MAX <-
+        seq(start_RUNNING_VOL_MAX_index, end_RUNNING_VOL_MAX_index, RUNNING_VOL_MAX_SEQ_INCRE) %>%
+        map_dfr( ~
+                   Data_to_Use_LM_On_RUNNING_VOL_MAX %>%
+                   mutate(!!as.name(max_variance_vars[i]) := .x)
+        )
+
+    }
+
+    Data_to_Use_LM_On_RUNNING_VOL_MAX <-
+      Data_to_Use_LM_On_RUNNING_VOL_MAX %>%
+      mutate(
+        running_volatility_period_max_Global_Equity_Group_2 = running_volatility_period_max_Global_Equity_Group^2,
+        running_volatility_period_mean_Global_Equity_Group_2 = running_volatility_period_mean_Global_Equity_Group^2,
+
+        running_volatility_period_max_Currency_Group_2 = running_volatility_period_max_Currency_Group^2,
+        running_volatility_period_mean_Currency_Group_2 = running_volatility_period_mean_Currency_Group^2,
+
+        running_volatility_period_max_Commod_Group_2 = running_volatility_period_max_Commod_Group^2,
+        running_volatility_period_mean_Commod_Group_2 = running_volatility_period_mean_Commod_Group^2
+      )
+
+    for (i in 1:dim(Data_to_Use_LM_On_RUNNING_VOL_MAX)[1] ) {
+
+      All_Params_TEmp_Reg <-
+        Data_to_Use_LM_On_STOP_PROF %>%
+        bind_cols(Data_to_Use_LM_On_RUNNING_VOL_MAX[1,])
+
+      predicted_values_return <-
+        predict(object = LM_model_returns, newdata = All_Params_TEmp_Reg, interval = "confidence", level = 0.99) %>%
+        as_tibble()
+
+      predcited_values <-
+        All_Params_TEmp_Reg %>%
+        mutate(
+          predicted_return = predicted_values_return$fit %>% as.numeric(),
+          predicted_return_low = predicted_values_return$lwr %>% as.numeric(),
+          predicted_return_upper = predicted_values_return$upr %>% as.numeric()
+        )
+
+      rm(predicted_values_return)
+
+      predicted_values_downturn <-
+        predict(object = LM_model_downturn, newdata = All_Params_TEmp_Reg, interval = "confidence", level = 0.99) %>%
+        as_tibble()
+
+      predcited_values <-
+        predcited_values %>%
+        mutate(
+          predicted_downturn = predicted_values_downturn$fit %>% as.numeric(),
+          predicted_downturn_low = predicted_values_downturn$lwr %>% as.numeric(),
+          predicted_downturn_upper = predicted_values_downturn$upr %>% as.numeric(),
+          Ratio_Value = abs(predicted_return/predicted_downturn)
+        ) %>%
+        filter(
+          predicted_return >= minimum_return_for_upload,
+          Ratio_Value >=minimum_ratio_for_upload,
+          volatility_factor_stop_Global_Equity_Group <  volatility_factor_profit_Global_Equity_Group,
+          volatility_factor_stop_Currency_Group <  volatility_factor_profit_Currency_Group,
+          volatility_factor_stop_Commod_Group <  volatility_factor_profit_Commod_Group
+        )
+
+      upload_db_path_con <- connect_db(upload_db_path)
+      if(i == 1 & upload_create_new_table == TRUE) {
+        write_table_sql_lite(.data = predcited_values,
+                             table_name = "Asset_Return_Structure_LM_PARAM_SIM",
+                             conn = upload_db_path_con,
+                             overwrite_true = TRUE)
+      } else {
+        append_table_sql_lite(.data = predcited_values,
+                              table_name = "Asset_Return_Structure_LM_PARAM_SIM",
+                              conn = upload_db_path_con)
+      }
+
+      DBI::dbDisconnect(upload_db_path_con)
+      rm(upload_db_path_con)
+      rm(predcited_values, predicted_values_downturn, predicted_values_return)
+
+    }
+
+
 
   }
 

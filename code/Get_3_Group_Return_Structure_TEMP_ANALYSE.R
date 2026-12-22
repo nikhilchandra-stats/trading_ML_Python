@@ -105,79 +105,54 @@ asset_group_3 <-
     "XAU_EUR"
   )
 
+
+
+# Connecting to DB Path Initial -------------------------------------------
 return_structure_db <- "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db"
-db_con <- connect_db(return_structure_db)
 
-parameter_groups <-
-  DBI::dbGetQuery(db_con,
-                  statement = "SELECT DISTINCT sim_id, volatility_factor_stop, volatility_factor_profit, running_volatility_period_max, running_volatility_period_mean, [Asset_Group]
-                              FROM Asset_Return_Structure_Sim") %>%
-  rename(
-    Group = Asset_Group
-  )
 
-distinct_group_index <-
-  parameter_groups %>%
-  distinct(Group) %>%
-  mutate(
-    Asset_Group =
-      case_when(
-        Group == "USD_CAD,USD_JPY,USD_MXN,USD_CHF" ~ "Currency_Group",
-        Group == "JP225_USD,NAS100_USD,DE30_EUR" ~ "Global_Equity_Group",
-        Group == "XAU_USD,XAU_EUR" ~ "Commod_Group"
-      )
-  )
-
-parameter_groups_wide_vol_stop <-
-  parameter_groups %>%
-  left_join(distinct_group_index) %>%
-  dplyr::select(-Group) %>%
-  dplyr::select(sim_id, volatility_factor_stop, Asset_Group) %>%
-  mutate(
-    pivot_group = paste0("volatility_factor_stop_",Asset_Group )
-  ) %>%
-  dplyr::select(-Asset_Group) %>%
-  pivot_wider(names_from = pivot_group, values_from = volatility_factor_stop)
-
-parameter_groups_wide_vol_profit <-
-  parameter_groups %>%
-  left_join(distinct_group_index) %>%
-  dplyr::select(-Group) %>%
-  dplyr::select(sim_id, volatility_factor_profit, Asset_Group) %>%
-  mutate(
-    pivot_group = paste0("volatility_factor_profit_",Asset_Group )
-  ) %>%
-  dplyr::select(-Asset_Group) %>%
-  pivot_wider(names_from = pivot_group, values_from = volatility_factor_profit)
-
-parameter_groups_wide_run_vol_max <-
-  parameter_groups %>%
-  left_join(distinct_group_index) %>%
-  dplyr::select(-Group) %>%
-  dplyr::select(sim_id, running_volatility_period_max, Asset_Group) %>%
-  mutate(
-    pivot_group = paste0("running_volatility_period_max_",Asset_Group )
-  ) %>%
-  dplyr::select(-Asset_Group) %>%
-  pivot_wider(names_from = pivot_group, values_from = running_volatility_period_max)
-
-parameter_groups_wide_run_vol_mean <-
-  parameter_groups %>%
-  left_join(distinct_group_index) %>%
-  dplyr::select(-Group) %>%
-  dplyr::select(sim_id, running_volatility_period_mean, Asset_Group) %>%
-  mutate(
-    pivot_group = paste0("running_volatility_period_mean_",Asset_Group )
-  ) %>%
-  dplyr::select(-Asset_Group) %>%
-  pivot_wider(names_from = pivot_group, values_from = running_volatility_period_mean)
+# FLAGGED FOR FUNCTION: Getting Parameter Groupings -----------------------------------
 
 parameter_groups_wide_all <-
-  parameter_groups_wide_vol_stop %>%
-  left_join(parameter_groups_wide_vol_profit) %>%
-  left_join(parameter_groups_wide_run_vol_max)%>%
-  left_join(parameter_groups_wide_run_vol_mean)
+  get_3_Asset_Parameter_Groups(
+    return_structure_db = return_structure_db,
+    Currency_Group_Assets = "USD_CAD,USD_JPY,USD_MXN,USD_CHF",
+    Equity_Group_Assets = "JP225_USD,NAS100_USD,DE30_EUR",
+    Commod_Group_Assets = "XAU_USD,XAU_EUR"
+  )
 
+
+# Random Summary Simulations for Analysis ---------------------------------
+
+
+Get_3_Asset_Summary_Simulations(
+  parameter_groups_wide_all = parameter_groups_wide_all,
+  return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+  return_col_of_interest = "period_return_100_Price",
+  num_of_sims = 2000,
+  sampled_sims = 25,
+  returns_sampled = 10000
+)
+
+
+
+Get_3_Asset_Summ_LM_Pred_with_Upld(
+  parameter_groups_wide_all = parameter_groups_wide_all,
+  return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+  start_prof_stop_index = 2,
+  end_prof_stop_index = 15,
+  start_RUNNING_VOL_MAX_index = 40,
+  end_RUNNING_VOL_MAX_index = 800,
+  RUNNING_VOL_MAX_SEQ_INCRE = 50,
+  upload_db_path = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_LM_PARAM_SIM.db",
+  upload_create_new_table = TRUE,
+  minimum_ratio_for_upload = 3.5,
+  minimum_return_for_upload = 6000
+)
+
+
+
+# LM using Raw Data Pre-Summary Simulations -------------------------------------------------
 
 db_size <-
   find_db_size(conn = db_con)
@@ -274,157 +249,5 @@ LM_model <- lm(data = reg_data %>% filter(!!as.name(dependant_var) != 0),
 
 summary(LM_model)
 
-Total_Summary_by_Sim_ID <- list()
-return_col_of_interest <- "period_return_100_Price"
-
-for (i in 1:2000) {
-
-  tictoc::tic()
-
-  random_sims_to_choose <-
-    parameter_groups_wide_all %>%
-    pull(sim_id) %>%
-    sample(10) %>%
-    unique() %>%
-    map(
-      ~ glue::glue("'{.x}'")
-    ) %>%
-    unlist() %>%
-    paste(collapse = ",")
-
-  query_x <-
-    glue::glue("SELECT * FROM Asset_Return_Structure_Sim WHERE [sim_id] IN ({random_sims_to_choose})") %>% as.character()
-
-  db_con <- connect_db(return_structure_db)
-
-  db_data <-
-    DBI::dbGetQuery(conn = db_con,
-                    query_x)
-
-  DBI::dbDisconnect(db_con)
-  rm(db_con)
-
-  gc()
-
-  db_data <-
-    db_data %>%
-    group_by(sim_id) %>%
-    slice_sample(n = 10000) %>%
-    ungroup() %>%
-    dplyr::select(Date, sim_id, !!as.name(return_col_of_interest))
-
-  summary_data <-
-    db_data %>%
-    ungroup() %>%
-    group_by(Date, sim_id) %>%
-    summarise(
-      across(.cols = contains("period_return_"), .fns = ~ sum(., na.rm = T))
-    )
-
-  worst_down_turn_analysis <-
-    summary_data %>%
-    group_by(sim_id) %>%
-    arrange(Date, .by_group = TRUE) %>%
-    group_by(sim_id) %>%
-    mutate(
-      Final_Return_Cumulative = slider::slide_sum(period_return_100_Price, before = Inf, complete = FALSE, na_rm = TRUE)
-    ) %>%
-    group_by(sim_id) %>%
-    mutate(
-      X = Final_Return_Cumulative - lag(Final_Return_Cumulative, 50),
-      XX = Final_Return_Cumulative - lag(Final_Return_Cumulative, 100),
-      XX2 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 150),
-      XX3 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 200),
-      XX4 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 400),
-      XX5 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 500),
-      XX6 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1000),
-      XX7 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 1250),
-      XX8 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2500),
-      XX9 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 2750),
-      XX10 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3000),
-      XX11 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3250),
-      XX12 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 3500),
-      XX13 = Final_Return_Cumulative - lag(Final_Return_Cumulative, 25)
-    ) %>%
-    group_by(sim_id) %>%
-    summarise(
-      min0 = min(X, na.rm = T),
-      min1 = min(XX, na.rm = T),
-      min2 = min(XX2, na.rm = T),
-      min3 = min(XX3, na.rm = T),
-      min4 = min(XX4, na.rm = T),
-      min5 = min(XX5, na.rm = T),
-      min6 = min(XX6, na.rm = T),
-      min7 = min(XX7, na.rm = T),
-      min8 = min(XX8, na.rm = T),
-      min9 = min(XX9, na.rm = T),
-      min10 = min(XX10, na.rm = T),
-      min11 = min(XX11, na.rm = T),
-      min12 = min(XX12, na.rm = T),
-      min13 = min(XX13, na.rm = T)
-    )   %>%
-    ungroup() %>%
-    pivot_longer(cols = -c(sim_id), names_to = "min_var", values_to = "worst_downturn") %>%
-    group_by(sim_id) %>%
-    slice_min(worst_downturn) %>%
-    ungroup() %>%
-    dplyr::select(-min_var)
-
-  summary_data <-
-    summary_data %>%
-    left_join(parameter_groups_wide_all)
-
-  Total_Summary_by_Sim_ID[[i]] <-
-    summary_data %>%
-    mutate(
-      win_or_loss = ifelse(!!as.name(return_col_of_interest) > 0, 1, 0),
-      win_or_loss_10 = ifelse(!!as.name(return_col_of_interest) > 10, 1, 0)
-    ) %>%
-    group_by(sim_id) %>%
-    summarise(
-      Returns_Total = sum(!!as.name(return_col_of_interest), na.rm = T),
-      win_or_loss = sum(win_or_loss, na.rm = T),
-      win_or_loss_10 = sum(win_or_loss_10),
-      total_trades = n_distinct(Date)
-    ) %>%
-    mutate(
-      win_or_loss_perc = win_or_loss/total_trades,
-      win_or_loss_10_perc = win_or_loss_10/total_trades
-    ) %>%
-    left_join(worst_down_turn_analysis)
-
-  db_con <- connect_db(return_structure_db)
-
-  append_table_sql_lite(conn = db_con,
-                        .data = Total_Summary_by_Sim_ID[[i]],
-                        table_name = "return_structure_db_Summary_Sims")
-
-  DBI::dbDisconnect(db_con)
-  rm(db_con)
-
-  tictoc::toc()
-
-}
-
-
-db_con <- connect_db(return_structure_db)
-
-All_Sim_Data <-
-  DBI::dbGetQuery(conn = db_con, statement = "SELECT * FROM return_structure_db_Summary_Sims")
-
-All_Sim_Data_Analysis <-
-  All_Sim_Data %>%
-  group_by(sim_id) %>%
-  summarise(Returns_Total_mean = mean(Returns_Total),
-            Returns_Total_25 = quantile(Returns_Total, 0.25),
-            Returns_Total_75 = quantile(Returns_Total, 0.75),
-
-            win_or_loss_perc_mean = mean(win_or_loss_perc),
-            win_or_loss_perc_25 = quantile(win_or_loss_perc, 0.25),
-            win_or_loss_perc_75 = quantile(win_or_loss_perc, 0.75),
-
-            win_or_loss_10_perc_mean = mean(win_or_loss_10_perc),
-            win_or_loss_10_perc_25 = quantile(win_or_loss_10_perc, 0.25),
-            win_or_loss_10_perc_75 = quantile(win_or_loss_10_perc, 0.75))
 
 
