@@ -105,90 +105,113 @@ asset_group_3 <-
     "XAU_EUR"
   )
 
-Indices_Metals_Bonds[[1]] <-
-  get_db_data_quickly_algo(
-    db_location = db_location,
-    start_date = start_date,
-    end_date = training_end_date,
-    time_frame = "H1",
-    bid_or_ask = "ask",
-    assets =   assets_to_port
-  ) %>%
-  distinct()
-Indices_Metals_Bonds[[2]] <-
-  get_db_data_quickly_algo(
-    db_location = db_location,
-    start_date = start_date,
-    end_date = training_end_date,
-    time_frame = "H1",
-    bid_or_ask = "bid",
-    assets =   assets_to_port
-  ) %>%
-  distinct()
-
-periods_wanted_vec = c(100,100,100)
+periods_wanted_vec = c(200,200,200)
 risk_dollar_value_vec = c(5,5,5)
-sim_id_vec = round(runif(n = 1, min = 0, max = 1000), 0) %>% unique() %>% as.character()
 return_structure_db <- "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db"
 overwrite_db = FALSE
 
-for (i in 1:200) {
+for (j in 2:200) {
 
-  volatility_factor_stop_vec = c(round(runif(1,1,15)),round(runif(1,2,15)),round(runif(1,1,15)))
-  volatility_factor_profit_vec = volatility_factor_stop_vec*(runif(1,1,5))
-  profit_multiple_vec = c(1,1,1)
-  running_volatility_period_max_vec = c(round(runif(1,20,500)),round(runif(1,20,500)),round(runif(1,20,500)))
-  running_volatility_period_mean_vec = c(round(runif(1,50,1000)),round(runif(1,50,1000)),round(runif(1,50,1000)))
+  start_date_random <-
+    seq(as_date("2013-01-01"), as_date("2025-01-01"), "months") %>%
+    sample(1)
 
-  random_Letters <-
-    c('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'Q', 'R', 'S') %>%
-    sample(5) %>%
-    paste(collapse = "")
+  end_date_random <- start_date_random + months(6)
 
-  random_numbers <-
-    seq(1,9999) %>%
-    as.character() %>%
-    sample(5) %>%
-    paste(collapse = "")
+  Indices_Metals_Bonds[[1]] <-
+    get_db_data_quickly_algo(
+      db_location = db_location,
+      start_date = start_date_random,
+      end_date = end_date_random,
+      time_frame = "H1",
+      bid_or_ask = "ask",
+      assets =   assets_to_port
+    ) %>%
+    distinct()
+  Indices_Metals_Bonds[[2]] <-
+    get_db_data_quickly_algo(
+      db_location = db_location,
+      start_date = start_date_random,
+      end_date = end_date_random,
+      time_frame = "H1",
+      bid_or_ask = "bid",
+      assets =   assets_to_port
+    ) %>%
+    distinct()
 
-  temporary_data <-
-    get_3Group_Return_Structure(
-      Indices_Metals_Bonds = Indices_Metals_Bonds,
-      asset_group_1 = asset_group_1,
-      asset_group_2 = asset_group_2,
-      asset_group_3 = asset_group_3,
-      periods_wanted_vec =periods_wanted_vec,
-      risk_dollar_value_vec = risk_dollar_value_vec,
-      volatility_factor_stop_vec = volatility_factor_stop_vec,
-      volatility_factor_profit_vec = volatility_factor_profit_vec,
-      profit_multiple_vec = profit_multiple_vec,
-      running_volatility_period_max_vec = running_volatility_period_max_vec,
-      running_volatility_period_mean_vec = running_volatility_period_mean_vec,
-      currency_conversion = currency_conversion,
-      asset_infor = asset_infor
-    )
+  for (i in 2:50) {
 
-  db_con <- connect_db(return_structure_db)
-  if(i == 1 & overwrite_db == TRUE) {
-    write_table_sql_lite(.data = temporary_data$all_returns_summary %>%
-                           mutate(sim_id =
-                                    as.character( glue::glue("{random_Letters}_{random_numbers}") )
-                                  ),
-                         table_name = "Asset_Return_Structure_Sim",
-                         conn = db_con,
-                         overwrite_true = TRUE)
-  } else {
-    append_table_sql_lite(.data = temporary_data$all_returns_summary %>%
-                            mutate(sim_id =
-                                     as.character( glue::glue("{random_Letters}_{random_numbers}") )
-                                   ),
-                         table_name = "Asset_Return_Structure_Sim",
-                         conn = db_con)
+    volatility_factor_stop_vec = c(round(runif(1,2,15)),round(runif(1,2,15)),round(runif(1,2,15)))
+    volatility_factor_profit_vec = round(volatility_factor_stop_vec*(runif(1.5,1,5)))
+    profit_multiple_vec = c(1,1,1)
+    running_volatility_period_max_vec = c(round(runif(1,20,500)),round(runif(1,20,500)),round(runif(1,20,500)))
+    running_volatility_period_mean_vec = c(round(runif(1,50,1000)),round(runif(1,50,1000)),round(runif(1,50,1000)))
+
+    random_Letters <-
+      c('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'Q', 'R', 'S') %>%
+      sample(5) %>%
+      paste(collapse = "")
+
+    random_numbers <-
+      seq(1,9999) %>%
+      as.character() %>%
+      sample(5) %>%
+      paste(collapse = "")
+
+    temporary_data <-
+      get_3Group_Return_Structure(
+        Indices_Metals_Bonds = Indices_Metals_Bonds,
+        asset_group_1 = asset_group_1,
+        asset_group_2 = asset_group_2,
+        asset_group_3 = asset_group_3,
+        periods_wanted_vec =periods_wanted_vec,
+        risk_dollar_value_vec = risk_dollar_value_vec,
+        volatility_factor_stop_vec = volatility_factor_stop_vec,
+        volatility_factor_profit_vec = volatility_factor_profit_vec,
+        profit_multiple_vec = profit_multiple_vec,
+        running_volatility_period_max_vec = running_volatility_period_max_vec,
+        running_volatility_period_mean_vec = running_volatility_period_mean_vec,
+        currency_conversion = currency_conversion,
+        asset_infor = asset_infor
+      )
+
+    db_con <- connect_db(return_structure_db)
+    if(i == 1 & j == 1 & overwrite_db == TRUE) {
+
+      write_table_sql_lite(.data =
+                             temporary_data$all_returns_summary %>%
+                             dplyr::select(Date, volatility_factor_stop, volatility_factor_profit, profit_multiple,
+                                           running_volatility_period_max, running_volatility_period_mean,
+                                           Asset_Group, period_return_200_Price) %>%
+                             mutate(sim_id =
+                                      as.character( glue::glue("{random_Letters}_{random_numbers}") )
+                             ),
+                           table_name = "Asset_Return_Structure_Sim",
+                           conn = db_con,
+                           overwrite_true = TRUE)
+
+      overwrite_db = FALSE
+
+    } else {
+      append_table_sql_lite(.data =
+                              temporary_data$all_returns_summary %>%
+                              dplyr::select(Date, volatility_factor_stop, volatility_factor_profit, profit_multiple,
+                                            running_volatility_period_max, running_volatility_period_mean,
+                                            Asset_Group, period_return_200_Price) %>%
+                              mutate(sim_id =
+                                       as.character( glue::glue("{random_Letters}_{random_numbers}") )
+                              ),
+                            table_name = "Asset_Return_Structure_Sim",
+                            conn = db_con)
+    }
+
+    DBI::dbDisconnect(db_con)
+    rm(db_con)
+
   }
 
-  DBI::dbDisconnect(db_con)
-  rm(db_con)
 
 }
+
 
 

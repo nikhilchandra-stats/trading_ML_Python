@@ -124,25 +124,167 @@ parameter_groups_wide_all <-
 
 # Random Summary Simulations for Analysis ---------------------------------
 
+periods_wanted_vec = c(100,100,100)
+risk_dollar_value_vec = c(5,5,5)
+profit_multiple_vec = c(1,1,1)
+Raw_sim_Summaries <-
+  Get_3_Asset_Summ_FROM_SIMS(
+    return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+    minimum_ratio_for_upload = 3,
+    minimum_return_for_upload = 6000
+  ) %>%
+  left_join(parameter_groups_wide_all)
+
+Indices_Metals_Bonds[[1]] <-
+  get_db_data_quickly_algo(
+    db_location = db_location,
+    start_date = "2019-06-01",
+    end_date = "2020-05-30",
+    time_frame = "H1",
+    bid_or_ask = "ask",
+    assets =   assets_to_port
+  ) %>%
+  distinct()
+Indices_Metals_Bonds[[2]] <-
+  get_db_data_quickly_algo(
+    db_location = db_location,
+    start_date = "2019-06-01",
+    end_date = "2020-05-30",
+    time_frame = "H1",
+    bid_or_ask = "bid",
+    assets =   assets_to_port
+  ) %>%
+  distinct()
+
+Out_Of_Sample_1 <- list()
+
+for (i in 1:dim(Raw_sim_Summaries)[1] ) {
+
+  random_Letters <-
+    c('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'N', 'O', 'P', 'Q', 'R', 'S') %>%
+    sample(5) %>%
+    paste(collapse = "")
+
+  random_numbers <-
+    seq(1,9999) %>%
+    as.character() %>%
+    sample(5) %>%
+    paste(collapse = "")
+
+  volatility_factor_stop_vec <-
+    c(Raw_sim_Summaries$volatility_factor_stop_Currency_Group[i],
+      Raw_sim_Summaries$volatility_factor_stop_Global_Equity_Group[i],
+      Raw_sim_Summaries$volatility_factor_stop_Commod_Group[i])
+
+  volatility_factor_profit_vec <-
+    c(Raw_sim_Summaries$volatility_factor_profit_Currency_Group[i],
+      Raw_sim_Summaries$volatility_factor_profit_Global_Equity_Group[i],
+      Raw_sim_Summaries$volatility_factor_profit_Commod_Group[i])
+
+  running_volatility_period_max_vec <-
+    c(Raw_sim_Summaries$running_volatility_period_max_Currency_Group[i],
+      Raw_sim_Summaries$running_volatility_period_max_Global_Equity_Group[i],
+      Raw_sim_Summaries$running_volatility_period_max_Commod_Group[i])
+
+  running_volatility_period_mean_vec <-
+    c(Raw_sim_Summaries$running_volatility_period_mean_Currency_Group[i],
+      Raw_sim_Summaries$running_volatility_period_mean_Global_Equity_Group[i],
+      Raw_sim_Summaries$running_volatility_period_mean_Commod_Group[i])
+
+
+  Out_Of_Sample_1[[i]] <-
+    get_3Group_Return_Structure(
+      Indices_Metals_Bonds = Indices_Metals_Bonds,
+      asset_group_1 = asset_group_1,
+      asset_group_2 = asset_group_2,
+      asset_group_3 = asset_group_3,
+      periods_wanted_vec =periods_wanted_vec,
+      risk_dollar_value_vec = risk_dollar_value_vec,
+      volatility_factor_stop_vec = volatility_factor_stop_vec,
+      volatility_factor_profit_vec = volatility_factor_profit_vec,
+      profit_multiple_vec = profit_multiple_vec,
+      running_volatility_period_max_vec = running_volatility_period_max_vec,
+      running_volatility_period_mean_vec = running_volatility_period_mean_vec,
+      currency_conversion = currency_conversion,
+      asset_infor = asset_infor
+    ) %>%
+    pluck("all_returns_summary") %>%
+    mutate(sim_id =  Raw_sim_Summaries$sim_id[i])
+
+}
+
+Out_Of_Sample_1_dfr <-
+  Out_Of_Sample_1 %>%
+  map_dfr(bind_rows)
+
+Out_Of_Sample_1_summary <- list()
+
+for (i in 1:100) {
+  Out_Of_Sample_1_summary[[i]] <-
+    get_3Group_Return_Structure_Summarise(
+      db_data = Out_Of_Sample_1_dfr,
+      parameter_groups_wide_all = Raw_sim_Summaries,
+      returns_sampled = 10000,
+      return_col_of_interest = "period_return_100_Price"
+    )
+}
+
+Out_Of_Sample_1_summary_dfr <-
+  Out_Of_Sample_1_summary %>%
+  map_dfr(bind_rows) %>%
+  group_by(sim_id) %>%
+  summarise(
+    sim_number = n(),
+    Returns_Total_mean = mean(Returns_Total),
+    Returns_Total_25 = quantile(Returns_Total, 0.25),
+    Returns_Total_75 = quantile(Returns_Total, 0.75),
+
+    win_or_loss_perc_mean = mean(win_or_loss_perc),
+    win_or_loss_perc_25 = quantile(win_or_loss_perc, 0.25),
+    win_or_loss_perc_75 = quantile(win_or_loss_perc, 0.75),
+
+    win_or_loss_10_perc_mean = mean(win_or_loss_10_perc),
+    win_or_loss_10_perc_25 = quantile(win_or_loss_10_perc, 0.25),
+    win_or_loss_10_perc_75 = quantile(win_or_loss_10_perc, 0.75),
+
+    worst_downturn_mean = mean(worst_downturn, na.rm = T),
+    worst_downturn_25 = quantile(worst_downturn, 0.25 ,na.rm = T)) %>%
+  mutate(
+    Ratio_Mean = abs(Returns_Total_mean/worst_downturn_mean),
+    Ratio_Mean_25 = abs(Returns_Total_mean/worst_downturn_25)
+  )
+
+
+# LM Predicted Best Results -------------------------------------------------
+
+parameter_groups_wide_all <-
+  get_3_Asset_Parameter_Groups(
+    return_structure_db = return_structure_db,
+    Currency_Group_Assets = "USD_CAD,USD_JPY,USD_MXN,USD_CHF",
+    Equity_Group_Assets = "JP225_USD,NAS100_USD,DE30_EUR",
+    Commod_Group_Assets = "XAU_USD,XAU_EUR"
+  )
 
 Get_3_Asset_Summary_Simulations(
   parameter_groups_wide_all = parameter_groups_wide_all,
   return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
-  return_col_of_interest = "period_return_100_Price",
-  num_of_sims = 2000,
+  return_col_of_interest = "period_return_200_Price",
+  num_of_sims = 5000,
   sampled_sims = 25,
-  returns_sampled = 10000
+  returns_sampled = 1000,
+  create_new_table = TRUE
 )
 
+gc()
 
 
 Get_3_Asset_Summ_LM_Pred_with_Upld(
   parameter_groups_wide_all = parameter_groups_wide_all,
   return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
   start_prof_stop_index = 2,
-  end_prof_stop_index = 15,
+  end_prof_stop_index = 10,
   start_RUNNING_VOL_MAX_index = 40,
-  end_RUNNING_VOL_MAX_index = 800,
+  end_RUNNING_VOL_MAX_index = 500,
   RUNNING_VOL_MAX_SEQ_INCRE = 50,
   upload_db_path = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_LM_PARAM_SIM.db",
   upload_create_new_table = TRUE,
@@ -150,7 +292,45 @@ Get_3_Asset_Summ_LM_Pred_with_Upld(
   minimum_return_for_upload = 6000
 )
 
+Get_3_Asset_Summ_LM_Pred_with_Upld(
+  parameter_groups_wide_all = parameter_groups_wide_all,
+  return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+  start_prof_stop_index = 1,
+  end_prof_stop_index = 15,
+  start_RUNNING_VOL_MAX_index = 40,
+  end_RUNNING_VOL_MAX_index = 100,
+  RUNNING_VOL_MAX_SEQ_INCRE = 50,
+  upload_db_path = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_LM_PARAM_SIM.db",
+  upload_create_new_table = FALSE,
+  minimum_ratio_for_upload = 3.5,
+  minimum_return_for_upload = 6000
+)
 
+
+Get_3_Asset_Summ_LM_Pred_with_Upld(
+  parameter_groups_wide_all = parameter_groups_wide_all,
+  return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+  start_prof_stop_index = 16,
+  end_prof_stop_index = 30,
+  start_RUNNING_VOL_MAX_index = 200,
+  end_RUNNING_VOL_MAX_index = 300,
+  RUNNING_VOL_MAX_SEQ_INCRE = 50,
+  upload_db_path = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_LM_PARAM_SIM.db",
+  upload_create_new_table = FALSE,
+  minimum_ratio_for_upload = 3.5,
+  minimum_return_for_upload = 6000
+)
+
+
+db_con <-
+  connect_db("C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_LM_PARAM_SIM.db")
+
+LM_sim_Summaries <-
+  DBI::dbGetQuery(conn = db_con,
+                  statement = "SELECT * FROM Asset_Return_Structure_LM_PARAM_SIM")
+
+DBI::dbDisconnect(db_con)
+rm(db_con)
 
 # LM using Raw Data Pre-Summary Simulations -------------------------------------------------
 

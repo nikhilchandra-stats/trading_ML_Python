@@ -513,20 +513,44 @@ get_3Group_Return_Structure <-
 get_3_Asset_Parameter_Groups <-
   function(
     return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+    raw_data_provided = NULL,
     Currency_Group_Assets = "USD_CAD,USD_JPY,USD_MXN,USD_CHF",
     Equity_Group_Assets = "JP225_USD,NAS100_USD,DE30_EUR",
     Commod_Group_Assets = "XAU_USD,XAU_EUR"
   ) {
 
-    db_con <- connect_db(return_structure_db)
 
-    parameter_groups <-
-      DBI::dbGetQuery(db_con,
-                      statement = "SELECT DISTINCT sim_id, volatility_factor_stop, volatility_factor_profit, running_volatility_period_max, running_volatility_period_mean, [Asset_Group]
+    if(!is.null(raw_data_provided)) {
+
+      parameter_groups <-
+        raw_data_provided %>%
+        ungroup() %>%
+        distinct(
+          sim_id,
+          volatility_factor_stop,
+          volatility_factor_profit,
+          running_volatility_period_max,
+          running_volatility_period_mean,
+          Asset_Group
+        ) %>%
+        rename(
+          Group = Asset_Group
+        )
+
+    } else {
+      db_con <- connect_db(return_structure_db)
+
+      parameter_groups <-
+        DBI::dbGetQuery(db_con,
+                        statement = "SELECT DISTINCT sim_id, volatility_factor_stop, volatility_factor_profit, running_volatility_period_max, running_volatility_period_mean, [Asset_Group]
                               FROM Asset_Return_Structure_Sim") %>%
-      rename(
-        Group = Asset_Group
-      )
+        rename(
+          Group = Asset_Group
+        )
+
+      DBI::dbDisconnect(db_con)
+
+    }
 
     distinct_group_index <-
       parameter_groups %>%
@@ -590,7 +614,6 @@ get_3_Asset_Parameter_Groups <-
       left_join(parameter_groups_wide_run_vol_max)%>%
       left_join(parameter_groups_wide_run_vol_mean)
 
-    DBI::dbDisconnect(db_con)
     rm(db_con, parameter_groups_wide_run_vol_mean,
        parameter_groups_wide_run_vol_max, parameter_groups_wide_vol_profit,
        distinct_group_index, parameter_groups)
@@ -604,10 +627,11 @@ Get_3_Asset_Summary_Simulations <-
   function(
     parameter_groups_wide_all = parameter_groups_wide_all,
     return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
-    return_col_of_interest = "period_return_100_Price",
+    return_col_of_interest = "period_return_200_Price",
     num_of_sims = 2000,
     sampled_sims = 25,
-    returns_sampled = 10000
+    returns_sampled = 10000,
+    create_new_table = FALSE
   ) {
 
     for (i in 1:num_of_sims) {
@@ -732,13 +756,21 @@ Get_3_Asset_Summary_Simulations <-
           win_or_loss_perc = win_or_loss/total_trades,
           win_or_loss_10_perc = win_or_loss_10/total_trades
         ) %>%
-        left_join(worst_down_turn_analysis)
+        left_join(worst_down_turn_analysis) %>%
+        left_join(parameter_groups_wide_all)
 
       db_con <- connect_db(return_structure_db)
 
-      append_table_sql_lite(conn = db_con,
-                            .data = TEMP_LOOP,
-                            table_name = "return_structure_db_Summary_Sims")
+      if(create_new_table == TRUE & i == 1) {
+        create_new_table = FALSE
+        write_table_sql_lite(conn = db_con,
+                              .data = TEMP_LOOP,
+                              table_name = "return_structure_db_Summary_Sims")
+      } else {
+        append_table_sql_lite(conn = db_con,
+                              .data = TEMP_LOOP,
+                              table_name = "return_structure_db_Summary_Sims")
+      }
 
       DBI::dbDisconnect(db_con)
       rm(db_con, TEMP_LOOP)
@@ -750,17 +782,9 @@ Get_3_Asset_Summary_Simulations <-
   }
 
 
-Get_3_Asset_Summ_LM_Pred_with_Upld <-
+Get_3_Asset_Summ_FROM_SIMS <-
   function(
-    parameter_groups_wide_all = parameter_groups_wide_all,
     return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
-    start_prof_stop_index = 1,
-    end_prof_stop_index = 10,
-    start_RUNNING_VOL_MAX_index = 20,
-    end_RUNNING_VOL_MAX_index = 500,
-    RUNNING_VOL_MAX_SEQ_INCRE = 100,
-    upload_db_path = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_LM_PARAM_SIM.db",
-    upload_create_new_table = TRUE,
     minimum_ratio_for_upload = 2.5,
     minimum_return_for_upload = 6000
   ) {
@@ -800,6 +824,63 @@ Get_3_Asset_Summ_LM_Pred_with_Upld <-
       filter(
         Ratio_Mean > minimum_ratio_for_upload
       )
+
+    return(All_Sim_Data_Analysis)
+  }
+
+Get_3_Asset_Summ_LM_Pred_with_Upld <-
+  function(
+    parameter_groups_wide_all = parameter_groups_wide_all,
+    return_structure_db = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_Sim.db",
+    start_prof_stop_index = 1,
+    end_prof_stop_index = 10,
+    start_RUNNING_VOL_MAX_index = 20,
+    end_RUNNING_VOL_MAX_index = 500,
+    RUNNING_VOL_MAX_SEQ_INCRE = 100,
+    upload_db_path = "C:/Users/Nikhil Chandra/Documents/trade_data//Asset_Return_Structure_LM_PARAM_SIM.db",
+    upload_create_new_table = TRUE,
+    minimum_ratio_for_upload = 2.5,
+    minimum_return_for_upload = 6000
+  ) {
+
+
+    db_con <- connect_db(return_structure_db)
+
+    All_Sim_Data <-
+      DBI::dbGetQuery(conn = db_con, statement = "SELECT * FROM return_structure_db_Summary_Sims")
+
+    DBI::dbDisconnect(db_con)
+    rm(db_con)
+
+    All_Sim_Data_Analysis <-
+      All_Sim_Data %>%
+      group_by(sim_id) %>%
+      mutate(
+        Ratio_Raw = abs(Returns_Total/worst_downturn)
+      ) %>%
+      summarise(
+        sim_number = n(),
+        Returns_Total_mean = mean(Returns_Total),
+        Returns_Total_25 = quantile(Returns_Total, 0.25),
+        Returns_Total_75 = quantile(Returns_Total, 0.75),
+
+        win_or_loss_perc_mean = mean(win_or_loss_perc),
+        win_or_loss_perc_25 = quantile(win_or_loss_perc, 0.25),
+        win_or_loss_perc_75 = quantile(win_or_loss_perc, 0.75),
+
+        win_or_loss_10_perc_mean = mean(win_or_loss_10_perc),
+        win_or_loss_10_perc_25 = quantile(win_or_loss_10_perc, 0.25),
+        win_or_loss_10_perc_75 = quantile(win_or_loss_10_perc, 0.75),
+
+        worst_downturn_mean = mean(worst_downturn, na.rm = T),
+        worst_downturn_25 = quantile(worst_downturn, 0.25 ,na.rm = T),
+
+        Ratio_Mean = mean(Ratio_Raw, na.rm = T),
+        Ratio_Mean_25 = quantile(Ratio_Raw, 0.25 ,na.rm = T)
+         ) %>%
+        filter(
+          Ratio_Mean > minimum_ratio_for_upload
+        )
 
     reg_data <-
       All_Sim_Data %>%
@@ -930,7 +1011,7 @@ Get_3_Asset_Summ_LM_Pred_with_Upld <-
 
       All_Params_TEmp_Reg <-
         Data_to_Use_LM_On_STOP_PROF %>%
-        bind_cols(Data_to_Use_LM_On_RUNNING_VOL_MAX[1,])
+        bind_cols(Data_to_Use_LM_On_RUNNING_VOL_MAX[i,])
 
       predicted_values_return <-
         predict(object = LM_model_returns, newdata = All_Params_TEmp_Reg, interval = "confidence", level = 0.99) %>%
@@ -966,8 +1047,11 @@ Get_3_Asset_Summ_LM_Pred_with_Upld <-
           volatility_factor_stop_Commod_Group <  volatility_factor_profit_Commod_Group
         )
 
+      message(glue::glue("Dimensions = {dim(predcited_values)[1]} "))
+
       upload_db_path_con <- connect_db(upload_db_path)
       if(i == 1 & upload_create_new_table == TRUE) {
+        message("Writing Table")
         write_table_sql_lite(.data = predcited_values,
                              table_name = "Asset_Return_Structure_LM_PARAM_SIM",
                              conn = upload_db_path_con,
@@ -989,3 +1073,189 @@ Get_3_Asset_Summ_LM_Pred_with_Upld <-
   }
 
 
+# 3 Asset Group Dynamic Stop Prof Regression Functions --------------------
+
+dynamic_stop_prof_reg_price_based_fast <-
+  function(
+    Indices_Metals_Bonds = Indices_Metals_Bonds,
+    currency_group_1 = asset_group_1,
+    equity_group_2 = asset_group_2,
+    commod_group_3 = asset_group_3,
+    risk_dollar_value_vec = c(5,5,5),
+    periods_wanted_vec = c(2,2,2),
+    volatility_factor_stop_vec_list =
+      list(
+        c(3,3,3),
+        c(3,3,3),
+        c(3,3,3),
+        c(3,3,3),
+        c(3,3,3)
+      ),
+    volatility_factor_profit_vec_list =
+      list(
+        c(6,6,6),
+        c(6,6,6),
+        c(6,6,6),
+        c(6,6,6),
+        c(6,6,6)
+      ),
+    running_volatility_period_max_vec_list =
+      list(
+        c(100, 100, 100),
+        c(100, 100, 100),
+        c(100, 100, 100),
+        c(100, 100, 100),
+        c(100, 100, 100)
+      ),
+    running_volatility_period_mean_vec_list =
+      list(
+        c(500,500,500),
+        c(500,500,500),
+        c(500,500,500),
+        c(500,500,500),
+        c(500,500,500)
+      ),
+    dependant_variable = "period_return_200_Price",
+    currency_conversion = currency_conversion,
+    asset_infor = asset_infor
+
+  ) {
+
+    Temp_Reg_Data <-
+      list(Indices_Metals_Bonds[[1]], Indices_Metals_Bonds[[1]])
+
+    Currency_Group_Assets = paste(asset_group_1, collapse = ",")
+    Equity_Group_Assets = paste(asset_group_2, collapse = ",")
+    Commod_Group_Assets = paste(asset_group_3, collapse = ",")
+
+    tictoc::tic()
+    Data_to_Estimate_Reg_MAP <-
+      complete_param_list %>%
+      map(
+        ~
+          get_3Group_Return_Structure(
+            Indices_Metals_Bonds = Temp_Reg_Data,
+            asset_group_1 = currency_group_1,
+            asset_group_2 = equity_group_2,
+            asset_group_3 = commod_group_3,
+            periods_wanted_vec = periods_wanted_vec,
+            risk_dollar_value_vec = risk_dollar_value_vec,
+            volatility_factor_stop_vec = .x[[1]],
+            volatility_factor_profit_vec = .x[[2]],
+            profit_multiple_vec = c(1,1,1),
+            running_volatility_period_max_vec = .x[[3]],
+            running_volatility_period_mean_vec = .x[[4]],
+            currency_conversion = currency_conversion,
+            asset_infor = asset_infor
+          ) %>%
+          pluck("all_returns_summary") %>%
+          ungroup() %>%
+          dplyr::select(Date,
+                        volatility_factor_stop,
+                        volatility_factor_profit,
+                        running_volatility_period_max,
+                        running_volatility_period_mean,
+                        period_return_2_Price,
+                        Asset_Group)
+      )
+
+    XX_Rand <- c("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P")
+
+    param_seperation_all <-
+      Data_to_Estimate_Reg_MAP %>%
+      map(
+        ~
+          get_3_Asset_Parameter_Groups(
+            return_structure_db = NULL,
+            raw_data_provided = .x %>%
+              mutate(sim_id = XX_Rand %>% sample( 4) %>% paste(collapse = "")),
+            Currency_Group_Assets = Currency_Group_Assets,
+            Equity_Group_Assets = Equity_Group_Assets,
+            Commod_Group_Assets = Commod_Group_Assets
+          )
+      )
+
+
+    Data_to_Estimate_Reg_MAP_PARAM <- list()
+    for (i in 1:length(Data_to_Estimate_Reg_MAP)) {
+      Data_to_Estimate_Reg_MAP_PARAM[[i]] <-
+        list(
+          Data_to_Estimate_Reg_MAP[[i]],
+          param_seperation_all[[i]]
+        )
+    }
+
+    Data_to_Estimate_Reg_SUM_MAP <-
+      Data_to_Estimate_Reg_MAP_PARAM %>%
+      map(
+        ~
+          .x[[1]] %>% ungroup() %>%
+          dplyr::select(Date,
+                        volatility_factor_stop,
+                        volatility_factor_profit,
+                        running_volatility_period_max,
+                        running_volatility_period_mean,
+                        period_return_2_Price,
+                        Asset_Group) %>%
+          arrange(Date) %>%
+          group_by(Date) %>%
+          summarise(
+            Reg_Value_Diff = sum(period_return_2_Price, na.rm = T)
+          ) %>%
+          arrange(Date) %>%
+          mutate(
+            Reg_Value_Cumulative = cumsum(Reg_Value_Diff)
+          ) %>%
+          mutate(
+            across(.cols = c(Reg_Value_Diff, Reg_Value_Cumulative),
+                   .fns = ~ lag(.,2))
+          ) %>%
+          bind_cols(.x[[2]])
+      )
+
+    tictoc::toc()
+
+
+    Dependant_Reg_MAP <-
+      complete_param_list %>%
+      map(
+        ~
+          get_3Group_Return_Structure(
+            Indices_Metals_Bonds = Indices_Metals_Bonds,
+            asset_group_1 = currency_group_1,
+            asset_group_2 = equity_group_2,
+            asset_group_3 = commod_group_3,
+            periods_wanted_vec = c(200,200,200),
+            risk_dollar_value_vec = risk_dollar_value_vec,
+            volatility_factor_stop_vec = .x[[1]],
+            volatility_factor_profit_vec = .x[[2]],
+            profit_multiple_vec = c(1,1,1),
+            running_volatility_period_max_vec = .x[[3]],
+            running_volatility_period_mean_vec = .x[[4]],
+            currency_conversion = currency_conversion,
+            asset_infor = asset_infor
+          ) %>%
+          pluck("all_returns_summary") %>%
+          ungroup() %>%
+          dplyr::select(Date,
+                        volatility_factor_stop,
+                        volatility_factor_profit,
+                        running_volatility_period_max,
+                        running_volatility_period_mean,
+                        !!as.name(dependant_variable),
+                        Asset_Group) %>%
+          group_by(
+            Date,
+            volatility_factor_stop,
+            volatility_factor_profit,
+            running_volatility_period_max,
+            running_volatility_period_mean
+          ) %>%
+          summarise(
+            !!as.name(dependant_variable) := sum(!!as.name(dependant_variable), na.rm = T)
+          )
+      )
+
+
+
+  }
