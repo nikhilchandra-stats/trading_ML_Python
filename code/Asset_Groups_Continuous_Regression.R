@@ -108,6 +108,10 @@ asset_group_3 <-
 periods_wanted_vec = c(200,200,200)
 risk_dollar_value_vec = c(5,5,5)
 reg_sample_requirement = 4000
+random_sample_hours = 3000
+periods_ahead_return = 200
+db_save_location = "C:/Users/Nikhil Chandra/Documents/trade_data//Continuous_Regression_3_Asset.db"
+redo_db = TRUE
 
 for (j in 1:200) {
 
@@ -146,14 +150,16 @@ for (j in 1:200) {
   for ( i in 1:length(dates_to_loop_through) ) {
 
     max_required_start_date <-
-      end_date_random - hours(3020)
+      end_date_random - hours(random_sample_hours + 20)
 
     random_date_chosen_j_start <-
       dates_to_loop_through %>%
       keep(~ .x < max_required_start_date) %>%
       sample(1)
 
-    random_date_chosen_j_end <- random_date_chosen_j_start + hours(3000)
+    random_date_chosen_j_end <- random_date_chosen_j_start + hours(random_sample_hours)
+
+    resulting_training_date <- random_date_chosen_j_end - hours(periods_ahead_return + 20)
 
     Temporary_Data <-
       Indices_Metals_Bonds %>%
@@ -204,10 +210,36 @@ for (j in 1:200) {
       Brownian_Periods = c(100,200,300,400,500),
       cor_period = c(100,200,300),
       indpndt_remove_first_X_rows = 800,
-      training_date =  "2020-05-20 12:00:00 AEDT",
+      training_date =  resulting_training_date,
       currency_conversion = currency_conversion,
       asset_infor = asset_infor
-    )
+    ) %>%
+      pluck("results_only")
+
+    # check_training_date <- Temp_REsults$training_only$Date %>% max()
+    # check_testing_start_date <- Temp_REsults$results_only$Date %>% min()
+    # check_testing_start_date > check_training_date
+
+
+    if(redo_db == TRUE) {
+      redo_db = FALSE
+      db_save_location_con <- connect_db(db_save_location)
+      write_table_sql_lite(conn = db_save_location_con,
+                           .data = Temp_REsults,
+                           table_name = "Continuous_Regression_3_Asset")
+      DBI::dbDisconnect(db_save_location_con)
+      rm(db_save_location_con)
+    } else {
+
+      redo_db = FALSE
+      db_save_location_con <- connect_db(db_save_location)
+      append_table_sql_lite(conn = db_save_location_con,
+                           .data = Temp_REsults,
+                           table_name = "Continuous_Regression_3_Asset")
+      DBI::dbDisconnect(db_save_location_con)
+      rm(db_save_location_con)
+
+    }
 
   }
 

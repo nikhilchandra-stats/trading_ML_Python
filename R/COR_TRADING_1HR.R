@@ -1764,6 +1764,7 @@ dynamic_stop_prof_reg_price_based_fast <-
 
     LM_model_returns <- lm(data =
                              training_data %>%
+                             filter(Date < training_date) %>%
                              dplyr::select(-Date) %>%
                              filter(!!as.name(dependant_variable) != 0) %>%
                              filter(if_all(everything(), ~!is.na(.)&!is.nan(.)&!is.infinite(.))),
@@ -1780,8 +1781,27 @@ dynamic_stop_prof_reg_price_based_fast <-
       )  %>%
       filter(Date >= training_date)
 
+    training_only <-
+      training_data %>%
+      filter(Date < training_date) %>%
+      dplyr::select(Date,
+                    !!as.name(dependant_variable),
+                    volatility_factor_stop_Currency_Group,
+                    volatility_factor_stop_Global_Equity_Group,
+                    volatility_factor_stop_Commod_Group,
+                    volatility_factor_profit_Currency_Group,
+                    volatility_factor_profit_Global_Equity_Group,
+                    volatility_factor_profit_Commod_Group,
+                    running_volatility_period_max_Currency_Group,
+                    running_volatility_period_max_Global_Equity_Group,
+                    running_volatility_period_max_Commod_Group,
+                    running_volatility_period_mean_Currency_Group,
+                    running_volatility_period_mean_Global_Equity_Group,
+                    running_volatility_period_mean_Commod_Group)
+
     results_only <-
       predicted_data %>%
+      filter(Date >= training_date) %>%
       dplyr::select(Date,
                     Predicted_Value,
                     !!as.name(dependant_variable),
@@ -1798,6 +1818,6 @@ dynamic_stop_prof_reg_price_based_fast <-
                     running_volatility_period_mean_Global_Equity_Group,
                     running_volatility_period_mean_Commod_Group)
 
-    return(results_only)
+    return(list("results_only" = results_only, "training_only" = training_only))
 
   }
