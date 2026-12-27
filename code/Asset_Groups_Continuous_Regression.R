@@ -115,7 +115,7 @@ for (j in 1:200) {
     seq(as_date("2013-01-01"), as_date("2025-01-01"), "months") %>%
     sample(1)
 
-  end_date_random <- start_date_random + months(6)
+  end_date_random <- start_date_random + months(15)
 
   Indices_Metals_Bonds[[1]] <-
     get_db_data_quickly_algo(
@@ -145,130 +145,69 @@ for (j in 1:200) {
 
   for ( i in 1:length(dates_to_loop_through) ) {
 
+    max_required_start_date <-
+      end_date_random - hours(3020)
 
-    Temp_Reg_Data <-
-      list(Indices_Metals_Bonds[[1]], Indices_Metals_Bonds[[1]])
+    random_date_chosen_j_start <-
+      dates_to_loop_through %>%
+      keep(~ .x < max_required_start_date) %>%
+      sample(1)
 
-    Data_to_Estimate_Reg_1 <-
-      get_3Group_Return_Structure(
-        Indices_Metals_Bonds = Temp_Reg_Data,
-        asset_group_1 = asset_group_1,
-        asset_group_2 = asset_group_2,
-        asset_group_3 = asset_group_3,
-        periods_wanted_vec = c(2,2,2),
-        risk_dollar_value_vec = risk_dollar_value_vec,
-        volatility_factor_stop_vec = c(3,3,3),
-        volatility_factor_profit_vec = c(6,6,6),
-        profit_multiple_vec = c(1,1,1),
-        running_volatility_period_max_vec = c(100, 100, 100),
-        running_volatility_period_mean_vec = c(500,500,500),
-        currency_conversion = currency_conversion,
-        asset_infor = asset_infor
-      ) %>%
-      pluck("all_returns_summary") %>%
-      ungroup() %>%
-      dplyr::select(Date,
-                    volatility_factor_stop,
-                    volatility_factor_profit,
-                    running_volatility_period_max,
-                    running_volatility_period_mean,
-                    period_return_2_Price,
-                    Asset_Group)
+    random_date_chosen_j_end <- random_date_chosen_j_start + hours(3000)
 
-    param_seperation_1 <-
-      get_3_Asset_Parameter_Groups(
-      return_structure_db = NULL,
-      raw_data_provided = Data_to_Estimate_Reg_1 %>% mutate(sim_id = "XX1"),
-      Currency_Group_Assets = "USD_CAD,USD_JPY,USD_MXN,USD_CHF",
-      Equity_Group_Assets = "JP225_USD,NAS100_USD,DE30_EUR",
-      Commod_Group_Assets = "XAU_USD,XAU_EUR"
-    )
-
-    Data_to_Estimate_Reg_SUM_1 <-
-      Data_to_Estimate_Reg_1 %>%
-      ungroup() %>%
-      dplyr::select(Date,
-                    volatility_factor_stop,
-                    volatility_factor_profit,
-                    running_volatility_period_max,
-                    running_volatility_period_mean,
-                    period_return_2_Price,
-                    Asset_Group) %>%
-      arrange(Date) %>%
-      group_by(Date) %>%
-      summarise(
-        Reg_Value_Diff = sum(period_return_2_Price, na.rm = T)
-      ) %>%
-      arrange(Date) %>%
-      mutate(
-        Reg_Value_Cumulative = cumsum(Reg_Value_Diff)
-      ) %>%
-      mutate(
-        across(.cols = c(Reg_Value_Diff, Reg_Value_Cumulative),
-               .fns = ~ lag(.,2))
-      ) %>%
-      bind_cols(param_seperation_1)
-
-
-    Data_to_Estimate_Reg_2 <-
-      get_3Group_Return_Structure(
-        Indices_Metals_Bonds = Temp_Reg_Data,
-        asset_group_1 = asset_group_1,
-        asset_group_2 = asset_group_2,
-        asset_group_3 = asset_group_3,
-        periods_wanted_vec = c(3,3,3),
-        risk_dollar_value_vec = risk_dollar_value_vec,
-        volatility_factor_stop_vec = c(6,6,6),
-        volatility_factor_profit_vec = c(6,6,6),
-        profit_multiple_vec = c(1,1,1),
-        running_volatility_period_max_vec = c(100, 100, 100),
-        running_volatility_period_mean_vec = c(500,500,500),
-        currency_conversion = currency_conversion,
-        asset_infor = asset_infor
-      ) %>%
-      pluck("all_returns_summary") %>%
-      ungroup() %>%
-      dplyr::select(Date,
-                    volatility_factor_stop,
-                    volatility_factor_profit,
-                    running_volatility_period_max,
-                    running_volatility_period_mean,
-                    period_return_2_Price,
-                    Asset_Group)
-
-    param_seperation_2 <-
-      get_3_Asset_Parameter_Groups(
-        return_structure_db = NULL,
-        raw_data_provided = Data_to_Estimate_Reg_2 %>% mutate(sim_id = "XX2"),
-        Currency_Group_Assets = "USD_CAD,USD_JPY,USD_MXN,USD_CHF",
-        Equity_Group_Assets = "JP225_USD,NAS100_USD,DE30_EUR",
-        Commod_Group_Assets = "XAU_USD,XAU_EUR"
+    Temporary_Data <-
+      Indices_Metals_Bonds %>%
+      map(
+        ~ .x %>%
+          filter(Date >= random_date_chosen_j_start & Date <= random_date_chosen_j_end)
       )
 
-    Data_to_Estimate_Reg_SUM_2 <-
-      Data_to_Estimate_Reg_2 %>%
-      ungroup() %>%
-      dplyr::select(Date,
-                    volatility_factor_stop,
-                    volatility_factor_profit,
-                    running_volatility_period_max,
-                    running_volatility_period_mean,
-                    period_return_2_Price,
-                    Asset_Group) %>%
-      arrange(Date) %>%
-      group_by(Date) %>%
-      summarise(
-        Reg_Value_Diff = sum(period_return_2_Price, na.rm = T)
-      ) %>%
-      arrange(Date) %>%
-      mutate(
-        Reg_Value_Cumulative = cumsum(Reg_Value_Diff)
-      ) %>%
-      mutate(
-        across(.cols = c(Reg_Value_Diff, Reg_Value_Cumulative),
-               .fns = ~ lag(.,2))
-      ) %>%
-      bind_cols(param_seperation_2)
+    gc()
+
+    Temp_REsults <-
+      dynamic_stop_prof_reg_price_based_fast(
+      Indices_Metals_Bonds = Temporary_Data,
+      currency_group_1 = asset_group_1,
+      equity_group_2 = asset_group_2,
+      commod_group_3 = asset_group_3,
+      risk_dollar_value_vec = c(5,5,5),
+      periods_wanted_vec = c(2,2,2),
+      complete_param_list =
+        list(
+          list(
+            c(3,3,3),
+            c(6,6,6),
+            c(100,100,100),
+            c(500,500,500)
+          ),
+          list(
+            c(2,2,2),
+            c(6,6,6),
+            c(100,100,100),
+            c(500,500,500)
+          ),
+          list(
+            c(3,3,3),
+            c(7,7,7),
+            c(50,50,50),
+            c(250,250,250)
+          ),
+          list(
+            c(5,5,5),
+            c(9,9,9),
+            c(150,150,150),
+            c(600,600,600)
+          )
+        ),
+      forced_independant_lag = 3,
+      dependant_variable = "period_return_200_Price",
+      Brownian_Periods = c(100,200,300,400,500),
+      cor_period = c(100,200,300),
+      indpndt_remove_first_X_rows = 800,
+      training_date =  "2020-05-20 12:00:00 AEDT",
+      currency_conversion = currency_conversion,
+      asset_infor = asset_infor
+    )
 
   }
 

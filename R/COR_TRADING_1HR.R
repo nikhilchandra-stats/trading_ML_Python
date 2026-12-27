@@ -1075,6 +1075,283 @@ Get_3_Asset_Summ_LM_Pred_with_Upld <-
 
 # 3 Asset Group Dynamic Stop Prof Regression Functions --------------------
 
+#' portfolio_LM_state_space
+#'
+#' @param portfolio_data
+#' @param state_space_col
+#' @param required_lag
+#' @param roll_period_state_space
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+Get_3_Asset_state_space <-
+  function(
+    portfolio_data = Data_to_Estimate_Reg_SUM_MAP %>% dplyr::select(-sim_id),
+    state_space_col = "Reg_Value_Cumulative",
+    required_lag = 0,
+    roll_period_state_space = end_period
+  ) {
+
+    state_space_col_var <- state_space_col
+    state_space_statement_1 <-
+      seq(-6,0,0.25) %>%
+      map(
+        ~ glue::glue("state_space_neg_{state_space_col_var}_{abs(.x)} =
+                     case_when(
+                     state_space_var >= state_space_mean + state_space_sd*({.x}) &
+                     state_space_var < state_space_mean + state_space_sd*({.x + 0.25}) ~ 1,
+                     TRUE ~ 0
+                     )")
+      ) %>%
+      unlist() %>%
+      as.character()
+
+    state_space_statement_min <-
+      glue::glue("state_space_neg_{state_space_col_var}_7 =
+                     case_when(
+                     state_space_var < state_space_mean - state_space_sd*6 ~ 1,
+                     TRUE ~ 0
+                     )"
+      )
+
+    state_space_statement_2 <-
+      seq(0.25,6,0.25) %>%
+      map(
+        ~ glue::glue("
+        state_space_pos_{state_space_col_var}_{abs(.x)} =
+        case_when(
+                  state_space_var < state_space_mean + state_space_sd*({.x + 0.25}) &
+                  state_space_var >= state_space_mean + state_space_sd*({.x}) ~ 1,
+                  TRUE ~ 0
+                     )")
+      ) %>%
+      unlist() %>%
+      as.character()
+
+    state_space_statement_max <-
+      glue::glue("state_space_pos_{state_space_col_var}_7 =
+                 case_when(state_space_var >= state_space_mean + state_space_sd*6.25 ~ 1,
+                 TRUE ~ 0)")
+
+    state_space_all <-
+      c(state_space_statement_min, state_space_statement_1, state_space_statement_2, state_space_statement_max) %>%
+      paste(collapse = ",")
+
+
+    case_when_statement <-
+      glue::glue("state_space_data %>% mutate( {state_space_all} )")
+
+    state_space_data <-
+      portfolio_data %>%
+      ungroup() %>%
+      group_by(
+        volatility_factor_stop_Currency_Group,
+        volatility_factor_stop_Global_Equity_Group,
+        volatility_factor_stop_Commod_Group,
+        volatility_factor_profit_Currency_Group,
+        volatility_factor_profit_Global_Equity_Group,
+        volatility_factor_profit_Commod_Group,
+        running_volatility_period_max_Currency_Group,
+        running_volatility_period_max_Global_Equity_Group,
+        running_volatility_period_max_Commod_Group,
+        running_volatility_period_mean_Currency_Group,
+        running_volatility_period_mean_Global_Equity_Group,
+        running_volatility_period_mean_Commod_Group
+      ) %>%
+      arrange(Date, .by_group = TRUE) %>%
+      group_by(
+        volatility_factor_stop_Currency_Group,
+        volatility_factor_stop_Global_Equity_Group,
+        volatility_factor_stop_Commod_Group,
+        volatility_factor_profit_Currency_Group,
+        volatility_factor_profit_Global_Equity_Group,
+        volatility_factor_profit_Commod_Group,
+        running_volatility_period_max_Currency_Group,
+        running_volatility_period_max_Global_Equity_Group,
+        running_volatility_period_max_Commod_Group,
+        running_volatility_period_mean_Currency_Group,
+        running_volatility_period_mean_Global_Equity_Group,
+        running_volatility_period_mean_Commod_Group
+      ) %>%
+      mutate(
+        state_space_var = !!as.name(state_space_col_var),
+        # ifelse(
+        #   required_lag != 0,
+        #   lag(!!as.name(state_space_col_var), required_lag + 1),
+        #   !!as.name(state_space_col_var)
+        # ),
+        state_space_mean =
+          slider::slide_dbl(.x = state_space_var, .f = ~ mean(.x, na.rm = T), .before = roll_period_state_space),
+        state_space_sd =
+          slider::slide_dbl(.x = state_space_var, .f = ~ sd(.x, na.rm = T), .before = roll_period_state_space)
+      ) %>%
+      ungroup() %>%
+      dplyr::select(Date,
+                    volatility_factor_stop_Currency_Group,
+                    volatility_factor_stop_Global_Equity_Group,
+                    volatility_factor_stop_Commod_Group,
+                    volatility_factor_profit_Currency_Group,
+                    volatility_factor_profit_Global_Equity_Group,
+                    volatility_factor_profit_Commod_Group,
+                    running_volatility_period_max_Currency_Group,
+                    running_volatility_period_max_Global_Equity_Group,
+                    running_volatility_period_max_Commod_Group,
+                    running_volatility_period_mean_Currency_Group,
+                    running_volatility_period_mean_Global_Equity_Group,
+                    running_volatility_period_mean_Commod_Group,
+                    state_space_var, state_space_mean, state_space_sd)
+
+    state_space_data <- eval(parse(text = case_when_statement))
+    state_space_data_wide <-
+      state_space_data %>%
+      filter(!is.na(state_space_var)) %>%
+      dplyr::select(-state_space_var, -state_space_mean, -state_space_sd)
+
+    new_names <-
+      names(state_space_data_wide) %>%
+      keep(~str_detect(.x, "state_space")) %>%
+      unlist() %>%
+      map(~str_remove_all(.x, "\\.")) %>%
+      unlist()
+
+    new_names <- c("Date",
+                   "volatility_factor_stop_Currency_Group",
+                   "volatility_factor_stop_Global_Equity_Group",
+                   "volatility_factor_stop_Commod_Group",
+                   "volatility_factor_profit_Currency_Group",
+                   "volatility_factor_profit_Global_Equity_Group",
+                   "volatility_factor_profit_Commod_Group",
+                   "running_volatility_period_max_Currency_Group",
+                   "running_volatility_period_max_Global_Equity_Group",
+                   "running_volatility_period_max_Commod_Group",
+                   "running_volatility_period_mean_Currency_Group",
+                   "running_volatility_period_mean_Global_Equity_Group",
+                   "running_volatility_period_mean_Commod_Group",
+                   new_names)
+
+    names(state_space_data_wide) <- new_names
+
+    total_state_space <-
+      names(state_space_data_wide) %>%
+      keep(~str_detect(.x, "state_space")) %>%
+      unlist() %>%
+      length()
+
+    rolling_col_statements_100 <-
+      names(state_space_data_wide) %>%
+      keep(~str_detect(.x, "state_space")) %>%
+      map(
+        ~ glue::glue("{.x}_rolling_100 = slider::slide_dbl({.x}, ~sum(.x, na.rm = TRUE)/total_state_space, .before = 100)")
+      ) %>%
+      unlist() %>%
+      paste(collapse = ",")
+
+    rolling_mutate_statement <-
+      glue::glue("state_space_data_wide %>% mutate({rolling_col_statements_100})")
+
+    state_space_data_wide_rolling <-
+      eval(parse(text = rolling_mutate_statement))
+
+    rm(state_space_data, state_space_data_wide)
+    gc()
+
+    return(state_space_data_wide_rolling)
+
+
+  }
+
+
+Get_3_Asset_brownian_checks <-
+  function(
+    portfolio_data = portfolio_data_train,
+    brownian_period = 100,
+    col_to_use = c("Reg_Value_Diff"),
+    lag_period_to_use = 0
+  ) {
+
+    mutate_statement <-
+      col_to_use %>%
+      map(
+        ~
+          c(
+            glue::glue("brownian_col_check_{.x}_{brownian_period} = slider::slide_sum(x = lag({.x}, {lag_period_to_use + 1}), before = {brownian_period}, na_rm = TRUE)"),
+            glue::glue("brownian_col_mean_{.x}_{brownian_period} = slider::slide_dbl(.x = lag({.x}, {lag_period_to_use + 1}), .f = ~ mean(.x, na.rm = T) , .before = {brownian_period})"),
+            glue::glue("brownian_col_sd_{.x}_{brownian_period} = slider::slide_dbl(.x = lag({.x}, {lag_period_to_use + 1}), .f = ~ sd(.x, na.rm = T) , .before = {brownian_period})"),
+            glue::glue("brownian_percentile_95_{.x}_{brownian_period} = lag(brownian_col_mean_{.x}_{brownian_period}, {brownian_period} ) + 1.96*lag(brownian_col_sd_{.x}_{brownian_period}, {brownian_period})*{brownian_period}"),
+            glue::glue("brownian_percentile_95_position_{.x}_{brownian_period} = brownian_col_check_{.x}_{brownian_period}/brownian_percentile_95_{.x}_{brownian_period}"),
+
+            #Delete if too heavy
+            glue::glue("brownian_col_cumul_mean_{.x}_{brownian_period} = slider::slide_dbl(.x = brownian_col_check_{.x}_{brownian_period}, .f = ~ mean(.x, na.rm = T) , .before = {brownian_period})"),
+            glue::glue("brownian_col_cumul_sd_{.x}_{brownian_period} = slider::slide_dbl(.x = brownian_col_check_{.x}_{brownian_period}, .f = ~ sd(.x, na.rm = T) , .before = {brownian_period})"),
+            glue::glue("brownian_cumul_percentile_95_{.x}_{brownian_period} = lag(brownian_col_cumul_mean_{.x}_{brownian_period}, {brownian_period} ) + 1.96*lag(brownian_col_cumul_sd_{.x}_{brownian_period}, {brownian_period})*{brownian_period}"),
+            glue::glue("brownian_percentile_cumul_95_position_{.x}_{brownian_period} = brownian_col_check_{.x}_{brownian_period}/brownian_cumul_percentile_95_{.x}_{brownian_period}")
+          )
+      ) %>%
+      unlist() %>%
+      paste(collapse = ", ")
+
+    eval_complete_statement <-
+      glue::glue("portfolio_data %>%
+                  group_by(
+                   volatility_factor_stop_Currency_Group,
+                   volatility_factor_stop_Global_Equity_Group,
+                   volatility_factor_stop_Commod_Group,
+                   volatility_factor_profit_Currency_Group,
+                   volatility_factor_profit_Global_Equity_Group,
+                   volatility_factor_profit_Commod_Group,
+                   running_volatility_period_max_Currency_Group,
+                   running_volatility_period_max_Global_Equity_Group,
+                   running_volatility_period_max_Commod_Group,
+                   running_volatility_period_mean_Currency_Group,
+                   running_volatility_period_mean_Global_Equity_Group,
+                   running_volatility_period_mean_Commod_Group
+                  ) %>%
+                  arrange(Date, .by_group = TRUE) %>%
+                  group_by(
+                   volatility_factor_stop_Currency_Group,
+                   volatility_factor_stop_Global_Equity_Group,
+                   volatility_factor_stop_Commod_Group,
+                   volatility_factor_profit_Currency_Group,
+                   volatility_factor_profit_Global_Equity_Group,
+                   volatility_factor_profit_Commod_Group,
+                   running_volatility_period_max_Currency_Group,
+                   running_volatility_period_max_Global_Equity_Group,
+                   running_volatility_period_max_Commod_Group,
+                   running_volatility_period_mean_Currency_Group,
+                   running_volatility_period_mean_Global_Equity_Group,
+                   running_volatility_period_mean_Commod_Group
+                  ) %>%
+                  mutate(
+                    {mutate_statement}
+                  ) %>%
+                 ungroup()")
+
+    brownian_sums <- eval(parse(text = eval_complete_statement))
+
+    brownian_sums <-
+      brownian_sums %>%
+      ungroup() %>%
+      dplyr::select(Date,
+                    volatility_factor_stop_Currency_Group,
+                    volatility_factor_stop_Global_Equity_Group,
+                    volatility_factor_stop_Commod_Group,
+                    volatility_factor_profit_Currency_Group,
+                    volatility_factor_profit_Global_Equity_Group,
+                    volatility_factor_profit_Commod_Group,
+                    running_volatility_period_max_Currency_Group,
+                    running_volatility_period_max_Global_Equity_Group,
+                    running_volatility_period_max_Commod_Group,
+                    running_volatility_period_mean_Currency_Group,
+                    running_volatility_period_mean_Global_Equity_Group,
+                    running_volatility_period_mean_Commod_Group,
+                    contains("brownian_"))
+
+    return(brownian_sums)
+
+  }
+
 dynamic_stop_prof_reg_price_based_fast <-
   function(
     Indices_Metals_Bonds = Indices_Metals_Bonds,
@@ -1083,42 +1360,41 @@ dynamic_stop_prof_reg_price_based_fast <-
     commod_group_3 = asset_group_3,
     risk_dollar_value_vec = c(5,5,5),
     periods_wanted_vec = c(2,2,2),
-    volatility_factor_stop_vec_list =
+    complete_param_list =
       list(
-        c(3,3,3),
-        c(3,3,3),
-        c(3,3,3),
-        c(3,3,3),
-        c(3,3,3)
+        list(
+          c(3,3,3),
+          c(6,6,6),
+          c(100,100,100),
+          c(500,500,500)
+        ),
+        list(
+          c(2,2,2),
+          c(6,6,6),
+          c(100,100,100),
+          c(500,500,500)
+        ),
+        list(
+          c(3,3,3),
+          c(7,7,7),
+          c(50,50,50),
+          c(250,250,250)
+        ),
+        list(
+          c(5,5,5),
+          c(9,9,9),
+          c(150,150,150),
+          c(600,600,600)
+        )
       ),
-    volatility_factor_profit_vec_list =
-      list(
-        c(6,6,6),
-        c(6,6,6),
-        c(6,6,6),
-        c(6,6,6),
-        c(6,6,6)
-      ),
-    running_volatility_period_max_vec_list =
-      list(
-        c(100, 100, 100),
-        c(100, 100, 100),
-        c(100, 100, 100),
-        c(100, 100, 100),
-        c(100, 100, 100)
-      ),
-    running_volatility_period_mean_vec_list =
-      list(
-        c(500,500,500),
-        c(500,500,500),
-        c(500,500,500),
-        c(500,500,500),
-        c(500,500,500)
-      ),
+    forced_independant_lag = 3,
     dependant_variable = "period_return_200_Price",
+    Brownian_Periods = c(100,200,300,400,500),
+    cor_period = c(100,200,300),
+    indpndt_remove_first_X_rows = 800,
+    training_date =  "2020-05-20 12:00:00 AEDT",
     currency_conversion = currency_conversion,
     asset_infor = asset_infor
-
   ) {
 
     Temp_Reg_Data <-
@@ -1187,16 +1463,12 @@ dynamic_stop_prof_reg_price_based_fast <-
 
     Data_to_Estimate_Reg_SUM_MAP <-
       Data_to_Estimate_Reg_MAP_PARAM %>%
-      map(
+      map_dfr(
         ~
-          .x[[1]] %>% ungroup() %>%
+          .x[[1]] %>%
+          ungroup() %>%
           dplyr::select(Date,
-                        volatility_factor_stop,
-                        volatility_factor_profit,
-                        running_volatility_period_max,
-                        running_volatility_period_mean,
-                        period_return_2_Price,
-                        Asset_Group) %>%
+                        period_return_2_Price) %>%
           arrange(Date) %>%
           group_by(Date) %>%
           summarise(
@@ -1208,13 +1480,212 @@ dynamic_stop_prof_reg_price_based_fast <-
           ) %>%
           mutate(
             across(.cols = c(Reg_Value_Diff, Reg_Value_Cumulative),
-                   .fns = ~ lag(.,2))
+                   .fns = ~ lag(.,forced_independant_lag))
           ) %>%
-          bind_cols(.x[[2]])
-      )
+          bind_cols(.x[[2]]) %>%
+          dplyr::select(-sim_id)
+      ) %>%
+      ungroup()
+
+    State_Space <-
+      Data_to_Estimate_Reg_SUM_MAP %>%
+      ungroup() %>%
+      Get_3_Asset_state_space(
+        state_space_col = "Reg_Value_Cumulative",
+        required_lag = 0,
+        roll_period_state_space = 200
+      ) %>%
+      ungroup()
+
+    Brownian_Motion <-
+      # Brownian_Periods %>%
+      c(100,200) %>%
+      map(
+        ~
+          Data_to_Estimate_Reg_SUM_MAP %>%
+          ungroup() %>%
+          Get_3_Asset_brownian_checks(
+            brownian_period = .x,
+            col_to_use = c("Reg_Value_Diff"),
+            lag_period_to_use = 0
+          ) %>%
+          ungroup()
+      ) %>%
+      reduce(left_join)
+
 
     tictoc::toc()
 
+    cor_data <-
+      Data_to_Estimate_Reg_MAP %>%
+      map(
+        ~ .x %>%
+          filter(Asset_Group == Currency_Group_Assets) %>%
+          dplyr::select(Date, period_return_2_Price) %>%
+          mutate(
+            Currency_Price = lag(period_return_2_Price, forced_independant_lag),
+            Currency_Price_MA_50 = slider::slide_dbl(.x = Currency_Price, .f = ~ mean(.x,na.rm = T), .before = 50),
+            Currency_Price_MA_100 = slider::slide_dbl(.x = Currency_Price, .f = ~ mean(.x,na.rm = T), .before = 100),
+            Currency_Price_MA_200 = slider::slide_dbl(.x = Currency_Price, .f = ~ mean(.x,na.rm = T), .before = 200),
+            Currency_Price_MA_300 = slider::slide_dbl(.x = Currency_Price, .f = ~ mean(.x,na.rm = T), .before = 300),
+            Currency_Price = ifelse(is.na(Currency_Price), 0, Currency_Price)
+          ) %>%
+          dplyr::select(-period_return_2_Price) %>%
+          arrange(Date) %>%
+          mutate(
+            Currency_Price = cumsum(Currency_Price)
+          ) %>%
+          left_join(
+            .x %>%
+              filter(Asset_Group == Equity_Group_Assets) %>%
+              dplyr::select(Date, period_return_2_Price) %>%
+              mutate(
+                Equity_Price = lag(period_return_2_Price, forced_independant_lag),
+                Equity_Price_MA_50 = slider::slide_dbl(.x = Equity_Price, .f = ~ mean(.x,na.rm = T), .before = 50),
+                Equity_Price_MA_100 = slider::slide_dbl(.x = Equity_Price, .f = ~ mean(.x,na.rm = T), .before = 100),
+                Equity_Price_MA_200 = slider::slide_dbl(.x = Equity_Price, .f = ~ mean(.x,na.rm = T), .before = 200),
+                Equity_Price_MA_300 = slider::slide_dbl(.x = Equity_Price, .f = ~ mean(.x,na.rm = T), .before = 300),
+                Equity_Price = ifelse(is.na(Equity_Price), 0, Equity_Price)
+              ) %>%
+              dplyr::select(-period_return_2_Price) %>%
+              arrange(Date) %>%
+              mutate(
+                Equity_Price = cumsum(Equity_Price)
+              )
+          ) %>%
+          left_join(
+            .x %>%
+              filter(Asset_Group == Commod_Group_Assets) %>%
+              dplyr::select(Date, period_return_2_Price) %>%
+              mutate(
+                Commod_Price = lag(period_return_2_Price, forced_independant_lag),
+                Commod_Price_MA_50 = slider::slide_dbl(.x = Commod_Price, .f = ~ mean(.x,na.rm = T), .before = 50),
+                Commod_Price_MA_100 = slider::slide_dbl(.x = Commod_Price, .f = ~ mean(.x,na.rm = T), .before = 100),
+                Commod_Price_MA_200 = slider::slide_dbl(.x = Commod_Price, .f = ~ mean(.x,na.rm = T), .before = 200),
+                Commod_Price_MA_300 = slider::slide_dbl(.x = Commod_Price, .f = ~ mean(.x,na.rm = T), .before = 300),
+                Commod_Price = ifelse(is.na(Commod_Price), 0, Commod_Price)
+              ) %>%
+              dplyr::select(-period_return_2_Price) %>%
+              arrange(Date) %>%
+              mutate(
+                Commod_Price = cumsum(Commod_Price)
+              )
+          ) %>%
+          mutate(
+            across(.cols = where(is.numeric), ~ ifelse(is.na(.), 0, .))
+          ) %>%
+          mutate(
+            !!as.name(glue::glue("Cor_Currency_Equity_{cor_period[1]}")) :=
+              slider::slide2_dbl(.x = Currency_Price,
+                                 .y = Equity_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[1]),
+            !!as.name(glue::glue("Cor_Currency_Commod_{cor_period[1]}")) :=
+              slider::slide2_dbl(.x = Currency_Price,
+                                 .y = Commod_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[1]),
+            !!as.name(glue::glue("Cor_Equity_Commod_{cor_period[1]}")) :=
+              slider::slide2_dbl(.x = Equity_Price,
+                                 .y = Commod_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[1]),
+
+            !!as.name(glue::glue("Cor_Currency_Equity_{cor_period[2]}")) :=
+              slider::slide2_dbl(.x = Currency_Price,
+                                 .y = Equity_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[2]),
+            !!as.name(glue::glue("Cor_Currency_Commod_{cor_period[2]}")) :=
+              slider::slide2_dbl(.x = Currency_Price,
+                                 .y = Commod_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[2]),
+            !!as.name(glue::glue("Cor_Equity_Commod_{cor_period[2]}")) :=
+              slider::slide2_dbl(.x = Equity_Price,
+                                 .y = Commod_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[2]),
+
+            !!as.name(glue::glue("Cor_Currency_Equity_{cor_period[3]}")) :=
+              slider::slide2_dbl(.x = Currency_Price,
+                                 .y = Equity_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[3]),
+            !!as.name(glue::glue("Cor_Currency_Commod_{cor_period[3]}")) :=
+              slider::slide2_dbl(.x = Currency_Price,
+                                 .y = Commod_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[3]),
+            !!as.name(glue::glue("Cor_Equity_Commod_{cor_period[3]}")) :=
+              slider::slide2_dbl(.x = Equity_Price,
+                                 .y = Commod_Price,
+                                 .f = ~ cor(.x, .y),
+                                 .before = cor_period[3])
+          )
+      )
+
+    cor_data_with_params <- list()
+    for (i in 1:length(cor_data)) {
+      cor_data_with_params[[i]] <-
+        list(
+          cor_data[[i]] %>%
+            dplyr::select(Date, contains("Cor_"), contains("MA_")),
+          param_seperation_all[[i]] %>% dplyr::select(-sim_id)
+        )
+
+    }
+
+    cor_data_with_params <-
+      cor_data_with_params %>%
+      map_dfr(
+        ~ .x[[1]] %>%
+          bind_cols(.x[[2]])
+      )
+
+    complete_indepandant_dfr <-
+      Data_to_Estimate_Reg_SUM_MAP %>%
+      left_join(Brownian_Motion) %>%
+      left_join(State_Space) %>%
+      left_join(cor_data_with_params) %>%
+      group_by(
+        volatility_factor_stop_Currency_Group,
+        volatility_factor_stop_Global_Equity_Group,
+        volatility_factor_stop_Commod_Group,
+        volatility_factor_profit_Currency_Group,
+        volatility_factor_profit_Global_Equity_Group,
+        volatility_factor_profit_Commod_Group,
+        running_volatility_period_max_Currency_Group,
+        running_volatility_period_max_Global_Equity_Group,
+        running_volatility_period_max_Commod_Group,
+        running_volatility_period_mean_Currency_Group,
+        running_volatility_period_mean_Global_Equity_Group,
+        running_volatility_period_mean_Commod_Group
+      ) %>%
+      arrange(Date, .by_group = TRUE) %>%
+      group_by(
+        volatility_factor_stop_Currency_Group,
+        volatility_factor_stop_Global_Equity_Group,
+        volatility_factor_stop_Commod_Group,
+        volatility_factor_profit_Currency_Group,
+        volatility_factor_profit_Global_Equity_Group,
+        volatility_factor_profit_Commod_Group,
+        running_volatility_period_max_Currency_Group,
+        running_volatility_period_max_Global_Equity_Group,
+        running_volatility_period_max_Commod_Group,
+        running_volatility_period_mean_Currency_Group,
+        running_volatility_period_mean_Global_Equity_Group,
+        running_volatility_period_mean_Commod_Group
+      ) %>%
+      slice_tail(n = -indpndt_remove_first_X_rows) %>%
+      ungroup()
+
+    reg_vars <-
+      names(complete_indepandant_dfr) %>%
+      keep(~str_detect(.x, "MA_|Cor_|state_space_|brownian_|volatility_factor_|running_volatility_")) %>%
+      unlist()
+
+    rm(Data_to_Estimate_Reg_SUM_MAP, Brownian_Motion, State_Space, Data_to_Estimate_Reg_MAP, cor_data)
 
     Dependant_Reg_MAP <-
       complete_param_list %>%
@@ -1257,5 +1728,76 @@ dynamic_stop_prof_reg_price_based_fast <-
       )
 
 
+    Dependant_Reg_MAP_PARAM <- list()
+    for (i in 1:length(Dependant_Reg_MAP)) {
+      Dependant_Reg_MAP_PARAM[[i]] <-
+        list(
+          Dependant_Reg_MAP[[i]],
+          param_seperation_all[[i]] %>% dplyr::select(-sim_id)
+        )
+    }
+
+    Dependant_Reg_MAP_PARAM_DFR <-
+      Dependant_Reg_MAP_PARAM %>%
+      map_dfr(
+        ~
+          .x[[1]] %>%
+          ungroup() %>%
+          dplyr::select(Date, !!as.name(dependant_variable)) %>%
+          bind_cols(.x[[2]])
+      )
+
+    complete_Reg_Data <-
+      complete_indepandant_dfr %>%
+      left_join(Dependant_Reg_MAP_PARAM_DFR)
+
+    lm_form_returns <-
+      create_lm_formula(dependant = dependant_variable, independant = reg_vars)
+
+    training_data <-
+      complete_Reg_Data %>%
+      filter(Date < training_date)
+
+    testing_data <-
+      complete_Reg_Data %>%
+      filter(Date >= training_date)
+
+    LM_model_returns <- lm(data =
+                             training_data %>%
+                             dplyr::select(-Date) %>%
+                             filter(!!as.name(dependant_variable) != 0) %>%
+                             filter(if_all(everything(), ~!is.na(.)&!is.nan(.)&!is.infinite(.))),
+                           formula = lm_form_returns)
+
+    summary(LM_model_returns)
+
+    Predicted_Value = predict(object = LM_model_returns, newdata = testing_data)
+
+    predicted_data <-
+      testing_data %>%
+      mutate(
+        Predicted_Value = Predicted_Value
+      )  %>%
+      filter(Date >= training_date)
+
+    results_only <-
+      predicted_data %>%
+      dplyr::select(Date,
+                    Predicted_Value,
+                    !!as.name(dependant_variable),
+                    volatility_factor_stop_Currency_Group,
+                    volatility_factor_stop_Global_Equity_Group,
+                    volatility_factor_stop_Commod_Group,
+                    volatility_factor_profit_Currency_Group,
+                    volatility_factor_profit_Global_Equity_Group,
+                    volatility_factor_profit_Commod_Group,
+                    running_volatility_period_max_Currency_Group,
+                    running_volatility_period_max_Global_Equity_Group,
+                    running_volatility_period_max_Commod_Group,
+                    running_volatility_period_mean_Currency_Group,
+                    running_volatility_period_mean_Global_Equity_Group,
+                    running_volatility_period_mean_Commod_Group)
+
+    return(results_only)
 
   }
