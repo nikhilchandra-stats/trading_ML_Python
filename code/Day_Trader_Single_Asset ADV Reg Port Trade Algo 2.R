@@ -10,7 +10,7 @@ aud_assets <- read_all_asset_data_intra_day(
   time_frame = "D",
   bid_or_ask = "bid",
   how_far_back = 12,
-  start_date = (today() - days(4)) %>% as.character()
+  start_date = (today() - days(6)) %>% as.character()
 )
 aud_assets <- aud_assets %>% map_dfr(bind_rows)
 aud_usd_today <- get_aud_conversion(asset_data_daily_raw = aud_assets)
@@ -417,7 +417,7 @@ while (current_time < end_time) {
      current_minute < 5 &
      trades_opened == 0 &
      run_trades == TRUE &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 09:00:00", tz = "Australia/Canberra")
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-21 09:00:00", tz = "Australia/Canberra")
      # ( (current_hour) == 0)
   ) {
 
@@ -986,13 +986,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-12-07 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-12-21 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-21 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 

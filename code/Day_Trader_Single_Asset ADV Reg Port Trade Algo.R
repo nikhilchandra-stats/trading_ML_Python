@@ -414,7 +414,7 @@ while (current_time < end_time) {
      current_minute < 5 &
      trades_opened == 0 &
      run_trades == TRUE &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 09:00:00", tz = "Australia/Canberra")
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-21 09:00:00", tz = "Australia/Canberra")
      # ( (current_hour) == 0)
   ) {
 
@@ -881,13 +881,13 @@ while (current_time < end_time) {
   }
 
   if(
-    now(tzone = "Australia/Canberra") < as_datetime("2026-12-07 06:00:00", tz = "Australia/Canberra")
+    now(tzone = "Australia/Canberra") < as_datetime("2026-12-21 06:00:00", tz = "Australia/Canberra")
   ){
     Sys.sleep(600)
   }
 
   if(trades_closed == 0 &
-     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-07 07:00:00", tz = "Australia/Canberra") ) {
+     now(tzone = "Australia/Canberra") >= as_datetime("2026-12-21 07:00:00", tz = "Australia/Canberra") ) {
 
     rm(positions_tagged_as_part_of_algo)
 
